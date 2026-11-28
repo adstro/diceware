@@ -14,3 +14,4 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 .claude/worktrees/
+iosApp/Firebase/Local.xcconfig

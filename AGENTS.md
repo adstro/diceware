@@ -21,6 +21,15 @@ CI fails on any finding, so run these before committing:
 
 Fix a finding rather than silencing it. A bypass is anything that stops an analyzer reporting: `@Suppress`, `tools:ignore`, a `swiftlint:disable` or `codespell:ignore` comment, a rule turned off or narrowed in an analyzer's config, a skipped path, a baseline, or a warnings-as-errors setting turned off. Every bypass needs a line in `config/analysis-exceptions.txt`, and CI (`python3 scripts/analysis-exceptions.py`) fails on any that's missing. Before adding one, run `/interrogate` on it and get the project owner's approval. Approval is only for a genuine false positive or a deliberate design choice, scoped to that one spot, with a one-line reason. Remove a line when its bypass goes.
 
+## Crash reports and analytics (Firebase)
+
+Release builds send Crashlytics reports and Analytics statistics; debug builds (`prodDebug`, `betaDebug`, iOS `Debug`, `BetaDebug`) collect nothing. See `docs/adr/0003-crash-reports-and-analytics.md`.
+
+- HARD RULE: nothing sent to Firebase may contain or help reveal a Passphrase. Crashlytics uploads exception messages verbatim, so every `throw`, `error(...)`, `require`/`check` message, `fatalError` and `preconditionFailure` is a fixed string. Never interpolate a Word, Roll, dice entry, Separator, Passphrase or Word List content into one, and never add custom events, keys or log lines.
+- Config files (one Firebase project each for prod and beta): `androidApp/src/prod/google-services.json`, `androidApp/src/beta/google-services.json`, `iosApp/Firebase/Prod/GoogleService-Info.plist`, `iosApp/Firebase/Beta/GoogleService-Info.plist`. A build phase copies the right plist into the iOS app per configuration.
+- Collect in a local debug build (to see events in Firebase DebugView). Android: `./gradlew -Pdiceware.firebaseCollection=true ...`, or `diceware.firebaseCollection=true` in the git-ignored `local.properties`. iOS: create the git-ignored `iosApp/Firebase/Local.xcconfig` containing `FIREBASE_COLLECTION_ENABLED = YES`, or pass `FIREBASE_COLLECTION_ENABLED=YES` to `xcodebuild`.
+- iOS links `FirebaseAnalyticsCore`, never `FirebaseAnalytics` (which links AdSupport and would need the App Tracking Transparency prompt).
+
 ## Android work
 
 Always use the installed Android skills for Android work:
