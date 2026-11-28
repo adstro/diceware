@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,7 +8,19 @@ plugins {
     // Type-resolved detekt (detektProdDebug): the Compose and coroutine rules that need types.
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
+    // Each flavor reads its own src/<flavor>/google-services.json, so prod and beta report to separate Firebase projects.
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
 }
+
+// Crash reports and analytics are collected in release builds only. `-Pdiceware.firebaseCollection=true`, or the same
+// key in the git-ignored local.properties, turns them on in debug builds too, to see events in Firebase DebugView.
+val debugCollection = (
+    providers.gradleProperty("diceware.firebaseCollection").orNull
+        ?: rootProject.file("local.properties").takeIf { it.exists() }?.reader()?.use {
+            Properties().apply { load(it) }.getProperty("diceware.firebaseCollection")
+        }
+    ) == "true"
 
 detekt {
     config.setFrom(rootProject.file("config/detekt.yml"))
@@ -28,6 +42,10 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1"
+    }
+    buildTypes {
+        debug { manifestPlaceholders["firebaseCollection"] = debugCollection.toString() }
+        release { manifestPlaceholders["firebaseCollection"] = "true" }
     }
     flavorDimensions += "channel"
     productFlavors {
@@ -66,6 +84,9 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     // Window size classes for the adaptive Generator layout.
     implementation(libs.androidx.window.core)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(platform(libs.androidx.compose.bom))

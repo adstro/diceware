@@ -84,7 +84,7 @@
     <string name="about_word_lists_title">Word lists</string>
     <string name="about_word_lists_body">The built-in word lists are the EFF Word Lists by the Electronic Frontier Foundation (eff.org/dice), used under the Creative Commons Attribution 3.0 License (CC BY 3.0, creativecommons.org/licenses/by/3.0).</string>
     <string name="about_privacy_title">Privacy</string>
-    <string name="about_privacy_body">Diceware keeps no history of your passphrases, writes no logs and has no analytics. The only time it uses the network is when you ask it to check eff.org for updated EFF Word Lists.</string>
+    <string name="about_privacy_body">Diceware keeps no history of your passphrases. It sends crash reports and anonymous usage statistics to Google Firebase, never your passphrases. The only other time it uses the network is when you ask it to check eff.org for updated EFF Word Lists.</string>
     <string name="mode">Mode</string>
     <string name="spell_out">Spell out</string>
     <string name="char_capital">capital %1$s</string>
