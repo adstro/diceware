@@ -1,3 +1,4 @@
+import FirebaseCore
 import Foundation
 // Kotlin classes are not Sendable; the core does its own threading.
 @preconcurrency import Shared
@@ -7,6 +8,11 @@ import SwiftUI
 struct DicewareApp: App {
     @State private var generator = DicewareApp.makeGenerator()
     @State private var showingWordLists = false
+
+    init() {
+        // Collection follows the build configuration (Info.plist); the config file is copied in per configuration.
+        FirebaseApp.configure()
+    }
 
     var body: some Scene {
         WindowGroup {

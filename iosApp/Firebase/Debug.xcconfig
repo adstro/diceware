@@ -1,0 +1,4 @@
+// Debug builds collect no crash reports or analytics, so developers don't skew the data.
+FIREBASE_COLLECTION_ENABLED = NO
+// To see events in Firebase DebugView, create the git-ignored Firebase/Local.xcconfig with `FIREBASE_COLLECTION_ENABLED = YES`.
+#include? "Local.xcconfig"

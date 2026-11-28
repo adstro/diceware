@@ -10,6 +10,16 @@ configs:
   Release: release
   BetaDebug: debug
   BetaRelease: release
+# FIREBASE_COLLECTION_ENABLED: NO in the debug configs (override in Firebase/Local.xcconfig), YES in the release ones.
+configFiles:
+  Debug: Firebase/Debug.xcconfig
+  BetaDebug: Firebase/Debug.xcconfig
+  Release: Firebase/Release.xcconfig
+  BetaRelease: Firebase/Release.xcconfig
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 13.2.0
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -39,6 +49,10 @@ targets:
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.plain-text]
         LSSupportsOpeningDocumentsInPlace: false
+        # Crash reports and analytics follow the build configuration; no ad personalization (and AdSupport is not linked).
+        FIREBASE_ANALYTICS_COLLECTION_ENABLED: $(FIREBASE_COLLECTION_ENABLED)
+        FirebaseCrashlyticsCollectionEnabled: $(FIREBASE_COLLECTION_ENABLED)
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware
@@ -48,17 +62,27 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         TARGETED_DEVICE_FAMILY: "1,2"
+        FIREBASE_PROJECT: Prod
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
       # A separate bundle ID so beta installs beside prod and its crash reports stay apart.
       configs:
         BetaDebug:
           PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware.beta
           INFOPLIST_KEY_CFBundleDisplayName: Diceware Beta
+          FIREBASE_PROJECT: Beta
           KOTLIN_FRAMEWORK_BUILD_TYPE: debug
         BetaRelease:
           PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware.beta
           INFOPLIST_KEY_CFBundleDisplayName: Diceware Beta
+          FIREBASE_PROJECT: Beta
           KOTLIN_FRAMEWORK_BUILD_TYPE: release
+    dependencies:
+      # FirebaseAnalytics itself links AdSupport; FirebaseAnalyticsCore is the same Analytics without it, so the app
+      # never needs the App Tracking Transparency prompt.
+      - package: Firebase
+        product: FirebaseAnalyticsCore
+      - package: Firebase
+        product: FirebaseCrashlytics
     preBuildScripts:
       - name: Compile Kotlin Framework
         basedOnDependencyAnalysis: false
@@ -69,6 +93,22 @@ targets:
           fi
           cd "$SRCROOT/.."
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+    postBuildScripts:
+      - name: Copy GoogleService-Info.plist
+        basedOnDependencyAnalysis: false
+        script: |
+          cp "$SRCROOT/Firebase/$FIREBASE_PROJECT/GoogleService-Info.plist" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/"
+      - name: Upload dSYMs to Crashlytics
+        basedOnDependencyAnalysis: false
+        script: |
+          # Release configurations only: the debug ones collect nothing, so there is nothing to symbolicate.
+          case "$CONFIGURATION" in
+            Release|BetaRelease) "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run" ;;
+            *) echo "Skipping the Crashlytics dSYM upload for $CONFIGURATION" ;;
+          esac
+        inputFiles:
+          - ${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}
+          - $(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)
   iosAppTests:
     type: bundle.unit-test
     platform: iOS

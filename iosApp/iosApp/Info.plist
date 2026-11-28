@@ -33,6 +33,12 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<string>$(FIREBASE_COLLECTION_ENABLED)</string>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<string>$(FIREBASE_COLLECTION_ENABLED)</string>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 </dict>

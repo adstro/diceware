@@ -10,9 +10,11 @@
 		0177E8EC04BD74B12D7D9DCB /* PrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0FEDCBF944A708DE70AEDE /* PrivacyTests.swift */; };
 		09DD97AD9C0FA8903D79097D /* DiceEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8023B194DC87D47B1D3E8337 /* DiceEntryView.swift */; };
 		1A397C7C348B18797D9242AF /* eff_large_wordlist.txt in Resources */ = {isa = PBXBuildFile; fileRef = A4F95918719AE0E046394A1B /* eff_large_wordlist.txt */; };
+		1C81D6F669B7BB6D2FFCCEB3 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4280FE56D29CEB92C3578819 /* FirebaseAnalyticsCore */; };
 		33B8091A7C54214DF5E822B4 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3462B42767C2967F05A7FC /* AboutView.swift */; };
 		3DE52C42A54B6A6E362DA9AF /* WordListsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C095A36BFED3221DEBB61DE0 /* WordListsTests.swift */; };
 		4361743AA269158A01337511 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6A8D1EB5C724332B1C0F728D /* Localizable.xcstrings */; };
+		445C052442747365B7CB2124 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 108F0D6F9A31550A5E7E3D81 /* FirebaseCrashlytics */; };
 		53E6440D8D6DD999CEC17EDF /* GeneratorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BD206ECC829DA9444FFD9D0 /* GeneratorView.swift */; };
 		5DCE94070F4904E264EBA53A /* GeneratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB496A3E2AB8440C7772E874 /* GeneratorTests.swift */; };
 		5F4ED75D117C87A5B300297C /* DiceEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00FEE58F009EEE0D5351625B /* DiceEntryTests.swift */; };
@@ -38,6 +40,7 @@
 		00FEE58F009EEE0D5351625B /* DiceEntryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiceEntryTests.swift; sourceTree = "<group>"; };
 		0CCB595B68A2330C5FE3ECF8 /* WordListsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordListsView.swift; sourceTree = "<group>"; };
 		2DADED576954F14FAF27BAE3 /* eff_short_wordlist_1.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = eff_short_wordlist_1.txt; sourceTree = "<group>"; };
+		475B6DDF7B08ED065FE60CD7 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		4BFDC36845AC6ACC365AD7BC /* Privacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Privacy.swift; sourceTree = "<group>"; };
 		56583BC252B5F01ED9DEA19D /* iosAppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = iosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0FEDCBF944A708DE70AEDE /* PrivacyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyTests.swift; sourceTree = "<group>"; };
@@ -46,6 +49,7 @@
 		8023B194DC87D47B1D3E8337 /* DiceEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiceEntryView.swift; sourceTree = "<group>"; };
 		86038AE1032E284E79B32AD6 /* iosApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8CAF795E7EEBD8D4C4FF1A9A /* DicewareApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DicewareApp.swift; sourceTree = "<group>"; };
+		9BA987E4BB68551462BEB109 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9CF97482D4C29A1E4DB1152D /* AboutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutTests.swift; sourceTree = "<group>"; };
 		A4F95918719AE0E046394A1B /* eff_large_wordlist.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = eff_large_wordlist.txt; sourceTree = "<group>"; };
 		C095A36BFED3221DEBB61DE0 /* WordListsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordListsTests.swift; sourceTree = "<group>"; };
@@ -54,6 +58,18 @@
 		CF3462B42767C2967F05A7FC /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		DF3162CD893D14FEEF6D05E1 /* eff_short_wordlist_2_0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = eff_short_wordlist_2_0.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EF8A6E9BFD470986D9D5C9B5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1C81D6F669B7BB6D2FFCCEB3 /* FirebaseAnalyticsCore in Frameworks */,
+				445C052442747365B7CB2124 /* FirebaseCrashlytics in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		1DB4B685CAEE8BEFEBBAEF94 /* iosApp */ = {
@@ -74,6 +90,7 @@
 		38B69C3F79CD97858CF7B609 = {
 			isa = PBXGroup;
 			children = (
+				FDDBE9380A78DA89B601FDAC /* Firebase */,
 				1DB4B685CAEE8BEFEBBAEF94 /* iosApp */,
 				407F741E7FEBA273A8579B0E /* iosAppTests */,
 				9CE5FB54126A8864CA732A5E /* wordlists */,
@@ -113,6 +130,15 @@
 			path = ../wordlists;
 			sourceTree = "<group>";
 		};
+		FDDBE9380A78DA89B601FDAC /* Firebase */ = {
+			isa = PBXGroup;
+			children = (
+				475B6DDF7B08ED065FE60CD7 /* Debug.xcconfig */,
+				9BA987E4BB68551462BEB109 /* Release.xcconfig */,
+			);
+			path = Firebase;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -123,6 +149,9 @@
 				4B44A75E2FD10EFE3C97FCF5 /* Compile Kotlin Framework */,
 				297B59D9CE634556D6007C40 /* Sources */,
 				1623B02D10928C8101C1F806 /* Resources */,
+				EF8A6E9BFD470986D9D5C9B5 /* Frameworks */,
+				4119E3486101BE674B2355DE /* Copy GoogleService-Info.plist */,
+				1F8A6DCD93A0527C1A25B895 /* Upload dSYMs to Crashlytics */,
 			);
 			buildRules = (
 			);
@@ -130,6 +159,8 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				4280FE56D29CEB92C3578819 /* FirebaseAnalyticsCore */,
+				108F0D6F9A31550A5E7E3D81 /* FirebaseCrashlytics */,
 			);
 			productName = iosApp;
 			productReference = 86038AE1032E284E79B32AD6 /* iosApp.app */;
@@ -173,6 +204,9 @@
 			);
 			mainGroup = 38B69C3F79CD97858CF7B609;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 94C98B8B3A2BFC1966447269 /* Products */;
 			projectDirPath = "";
@@ -199,6 +233,46 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		1F8A6DCD93A0527C1A25B895 /* Upload dSYMs to Crashlytics */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}",
+				"$(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Upload dSYMs to Crashlytics";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Release configurations only: the debug ones collect nothing, so there is nothing to symbolicate.\ncase \"$CONFIGURATION\" in\n  Release|BetaRelease) \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" ;;\n  *) echo \"Skipping the Crashlytics dSYM upload for $CONFIGURATION\" ;;\nesac\n";
+		};
+		4119E3486101BE674B2355DE /* Copy GoogleService-Info.plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy GoogleService-Info.plist";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "cp \"$SRCROOT/Firebase/$FIREBASE_PROJECT/GoogleService-Info.plist\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/\"\n";
+		};
 		4B44A75E2FD10EFE3C97FCF5 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -259,6 +333,7 @@
 /* Begin XCBuildConfiguration section */
 		11814011E7D6EC822BFBC66D /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9BA987E4BB68551462BEB109 /* Release.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -351,6 +426,7 @@
 		};
 		6C824A6EB4BAD43AE2A4BB29 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 475B6DDF7B08ED065FE60CD7 /* Debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -419,6 +495,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FIREBASE_PROJECT = Beta;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -462,6 +539,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FIREBASE_PROJECT = Prod;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -487,6 +565,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FIREBASE_PROJECT = Beta;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -510,6 +589,7 @@
 		};
 		AD7BF2BA6A4CB72BEA4A8968 /* BetaRelease */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9BA987E4BB68551462BEB109 /* Release.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -571,6 +651,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FIREBASE_PROJECT = Prod;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -610,6 +691,7 @@
 		};
 		D80CEE788FA628F9EAC31018 /* BetaDebug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 475B6DDF7B08ED065FE60CD7 /* Debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -710,6 +792,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 13.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		108F0D6F9A31550A5E7E3D81 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
+		4280FE56D29CEB92C3578819 /* FirebaseAnalyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7C4F1707FE80007C7DCEAE3C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalyticsCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 242FB5348943441C388468CE /* Project object */;
 }

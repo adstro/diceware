@@ -15,10 +15,10 @@ struct AboutTests {
         #expect(text.contains("CC BY 3.0"))
     }
 
-    @Test func statesNoHistoryNoLoggingNoAnalyticsAndTheOnlyNetworkUse() {
+    @Test func statesNoHistoryTheFirebaseReportsAndTheOnlyOtherNetworkUse() {
         #expect(text.contains("no history"))
-        #expect(text.contains("no logs"))
-        #expect(text.contains("no analytics"))
-        #expect(text.contains("The only time it uses the network is when you ask it to check eff.org"))
+        #expect(text.contains("crash reports and anonymous usage statistics to Google Firebase"))
+        #expect(text.contains("never your passphrases"))
+        #expect(text.contains("The only other time it uses the network is when you ask it to check eff.org"))
     }
 }
