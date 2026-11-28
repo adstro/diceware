@@ -198,7 +198,7 @@ class GeneratorViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             val (name, size) = withContext(ioContext) { nameAndSize(resolver, uri) }
             generator.library.import(name, size) {
-                resolver.openInputStream(uri)?.source() ?: throw IOException("No stream for $uri")
+                resolver.openInputStream(uri)?.source() ?: throw IOException("No stream for the picked file")
             }
         }
         return true

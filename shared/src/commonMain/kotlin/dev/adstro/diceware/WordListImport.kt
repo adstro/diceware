@@ -43,7 +43,7 @@ sealed interface ImportError {
     data object StorageFailed : ImportError
 }
 
-internal class WordListRejected(val error: ImportError) : Exception(error.toString())
+internal class WordListRejected(val error: ImportError) : Exception("Word List rejected")
 
 private fun reject(error: ImportError): Nothing = throw WordListRejected(error)
 

@@ -20,7 +20,7 @@ interface WordList {
         fun parse(text: String): WordList {
             val wordsByRoll = text.lineSequence().filter { it.isNotBlank() }.associate { line ->
                 val parts = line.trim().split(Regex("\\s+"))
-                require(parts.size == 2 && isRoll(parts[0])) { "Not a Diceware line: $line" }
+                require(parts.size == 2 && isRoll(parts[0])) { "Not a Diceware line" }
                 parts[0] to parts[1]
             }
             val dicePerRoll = wordsByRoll.keys.firstOrNull()?.length ?: 0
@@ -46,7 +46,7 @@ internal fun isRoll(text: String): Boolean = text.isNotEmpty() && text.all { it 
 /** What every [WordList.resolve] checks first: [roll] is [dicePerRoll] dice, each 1–6. */
 internal fun requireRoll(roll: List<Int>, dicePerRoll: Int) =
     require(roll.size == dicePerRoll && roll.all { it in 1..DIE_FACES }) {
-        "A Roll needs $dicePerRoll dice, each 1-6: $roll"
+        "A Roll needs $dicePerRoll dice, each 1-6"
     }
 
 /** 6ⁿ: how many Rolls there are of [n] dice, and so how many Words a Word List with them has. */

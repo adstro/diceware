@@ -62,7 +62,7 @@ sealed interface EffUpdateError {
     data object StorageFailed : EffUpdateError
 }
 
-internal class EffUpdateFailed(val error: EffUpdateError) : Exception(error.toString())
+internal class EffUpdateFailed(val error: EffUpdateError) : Exception("EFF update failed")
 
 private fun fail(error: EffUpdateError): Nothing = throw EffUpdateFailed(error)
 
