@@ -119,6 +119,12 @@ fun WordListsScreen(
     }
 }
 
+/** Tells the user a rename, delete or restore could not be saved; nothing was changed. */
+@Composable
+internal fun ChangeResult(state: ChangeState, onDismiss: () -> Unit) {
+    if (state == ChangeState.StorageFailed) ImportResult(stringResource(R.string.change_storage_failed), onDismiss)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WordListsTopBar(

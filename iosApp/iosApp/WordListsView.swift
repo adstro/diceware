@@ -14,6 +14,7 @@ struct WordListsView: View {
     @State private var newName = ""
     @State private var deleting: WordListInfo?
     @State private var effUpdateState: EffUpdateState = EffUpdateStateIdle.shared
+    @State private var changeState: ChangeState = ChangeStateIdle.shared
 
     private var library: WordListLibrary { generator.library }
 
@@ -58,6 +59,15 @@ struct WordListsView: View {
         ) {
             Button("OK") { library.dismissEffUpdate() }
         }
+        .alert(
+            Self.changeFailedMessage,
+            isPresented: Binding(
+                get: { changeState is ChangeStateStorageFailed },
+                set: { _ in library.dismissChangeResult() }
+            )
+        ) {
+            Button("OK") { library.dismissChangeResult() }
+        }
         .alert("Update EFF Word Lists?", isPresented: Binding(get: { effChanges != nil }, set: { _ in })) {
             Button("Update") { library.applyEffUpdate() }
             Button("Cancel", role: .cancel) { library.dismissEffUpdate() }
@@ -88,6 +98,9 @@ struct WordListsView: View {
         }
         .task {
             for await newState in library.effUpdateState { effUpdateState = newState }
+        }
+        .task {
+            for await newState in library.changeState { changeState = newState }
         }
     }
 
@@ -183,6 +196,11 @@ struct WordListsView: View {
             String(localized: "There is not enough storage space for the update. Nothing was changed.")
         }
     }
+
+    /// Shown when a rename, delete or restore could not be saved; nothing was changed.
+    static let changeFailedMessage = String(
+        localized: "There is not enough storage space to save the change. Nothing was changed."
+    )
 
     /// A Custom Word List's own name, or the EFF Word List's display name.
     static func name(of info: WordListInfo) -> String {

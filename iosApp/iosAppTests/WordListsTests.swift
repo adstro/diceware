@@ -108,6 +108,11 @@ struct WordListsTests {
             + "Not imported, line 8: the Word contains a space. Nothing was changed.")
     }
 
+    @Test func aChangeThatCouldNotBeSavedSaysNothingWasChanged() {
+        #expect(WordListsView.changeFailedMessage
+            == "There is not enough storage space to save the change. Nothing was changed.")
+    }
+
     @Test func importingAnEffWordListOrSkippingARollSaysSo() {
         #expect(WordListsView.message(for: ImportErrorAlreadyImportedAsEff(wordList: .large))
             == "Not imported: already imported as EFF Large.")

@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
                     val wordLists by library.wordLists.collectAsStateWithLifecycle()
                     val importState by library.importState.collectAsStateWithLifecycle()
                     val effUpdateState by library.effUpdateState.collectAsStateWithLifecycle()
+                    val changeState by library.changeState.collectAsStateWithLifecycle()
                     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                         uri?.let(viewModel::import)
                     }
@@ -129,6 +130,7 @@ class MainActivity : ComponentActivity() {
                             WordListsAction.RestoreBundledWordLists -> library.restoreBundledEffWordLists()
                         }
                     })
+                    ChangeResult(changeState, library::dismissChangeResult)
                 }
                 entry<DiceEntryRoute> {
                     val entry by generator.diceEntry.collectAsStateWithLifecycle()

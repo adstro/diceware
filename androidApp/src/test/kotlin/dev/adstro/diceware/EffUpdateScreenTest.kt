@@ -22,6 +22,7 @@ class EffUpdateScreenTest {
 
     private val actions = mutableListOf<String>()
     private var state by mutableStateOf<EffUpdateState>(EffUpdateState.Idle)
+    private var change by mutableStateOf<ChangeState>(ChangeState.Idle)
     private var lists by mutableStateOf(
         listOf(
             WordListInfo(EffWordList.LARGE, null, 7776, 12.92),
@@ -46,6 +47,7 @@ class EffUpdateScreenTest {
                     }
                 },
             )
+            ChangeResult(change) { actions += "dismissChange" }
         }
     }
 
@@ -97,6 +99,18 @@ class EffUpdateScreenTest {
         rule.onNodeWithText("Restore bundled lists").performScrollTo().assertIsEnabled().performClick()
 
         assertEquals(listOf("restore"), actions)
+    }
+
+    @Test
+    fun aRenameOrDeleteThatCouldNotBeSavedSaysSoAndThatNothingChanged() {
+        change = ChangeState.StorageFailed
+        show()
+
+        rule.onNodeWithText("There is not enough storage space to save the change. Nothing was changed.")
+            .assertExists()
+        rule.onNodeWithText("OK").performClick()
+
+        assertEquals(listOf("dismissChange"), actions)
     }
 
     @Test

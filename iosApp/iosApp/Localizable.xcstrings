@@ -223,6 +223,9 @@
     "There is not enough storage space for the update. Nothing was changed." : {
 
     },
+    "There is not enough storage space to save the change. Nothing was changed." : {
+
+    },
     "Underscore" : {
 
     },
