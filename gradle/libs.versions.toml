@@ -25,6 +25,7 @@ kover = "0.9.11"
 firebase-bom = "35.2.0"
 google-services = "4.6.0"
 firebase-crashlytics-gradle = "3.0.8"
+crashkios = "0.10.1"
 
 [libraries]
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
@@ -56,6 +57,7 @@ androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "a
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+crashkios-crashlytics = { module = "co.touchlab.crashkios:crashlytics", version.ref = "crashkios" }
 compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "compose-rules" }
 # ktlint's rules, run by detekt so its findings and suppressions go through the same tasks and bypass checks.
 detekt-ktlint = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }

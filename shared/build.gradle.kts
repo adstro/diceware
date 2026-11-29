@@ -47,7 +47,11 @@ kotlin {
             implementation(libs.ktor.client.core)
         }
         androidMain.dependencies { implementation(libs.ktor.client.okhttp) }
-        iosMain.dependencies { implementation(libs.ktor.client.darwin) }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+            // Only bridges uncaught Kotlin exceptions to the Crashlytics the app links; the Firebase SDK stays in the app.
+            implementation(libs.crashkios.crashlytics)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)

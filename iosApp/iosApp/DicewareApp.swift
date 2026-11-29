@@ -12,6 +12,7 @@ struct DicewareApp: App {
     init() {
         // Collection follows the build configuration (Info.plist); the config file is copied in per configuration.
         FirebaseApp.configure()
+        CrashReportingKt.installCrashReporting()
     }
 
     var body: some Scene {

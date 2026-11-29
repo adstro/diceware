@@ -8,7 +8,7 @@ Release builds of both apps send crash reports (Firebase Crashlytics) and anonym
 - **Collection follows the build type.** Android sets the collection meta-data from a manifest placeholder, iOS sets the Info.plist keys from a build setting. Both are off in every debug build and on in every release build. A developer can turn collection on for a local debug build to use DebugView; the override lives outside tracked files (see AGENTS.md).
 - **No advertising.** The advertising ID is not collected and ad personalization is off by default on both platforms. On iOS the app links `FirebaseAnalyticsCore`, not `FirebaseAnalytics`, which links AdSupport, so the app never needs the App Tracking Transparency prompt.
 - **Automatic collection only.** No custom events, user properties or custom keys. The SDKs' own collection is all that is sent.
-- **Firebase stays out of the shared core.** Each app talks to Firebase itself, so the core stays free of a platform SDK.
+- **The shared core links no Firebase SDK, only a bridge.** Each app talks to Firebase itself. Android needs nothing more, because an uncaught Kotlin exception is an ordinary JVM exception. On iOS, Kotlin/Native's own terminate handler would report an uncaught Kotlin exception as a bare `abort()` with no type, message or frames, so the core's iOS source set depends on Touchlab's CrashKiOS (`co.touchlab.crashkios:crashlytics`) and exposes one function, `installCrashReporting()`, which the app calls right after `FirebaseApp.configure()`. CrashKiOS only calls the Crashlytics already linked into the app, so the Firebase SDK itself stays in the app target and the core is unchanged on every other platform. The exception type, message and frames are uploaded, so the hard rule below covers the core's messages too.
 
 ## Hard rule: nothing sent may reveal a Passphrase
 
@@ -17,4 +17,5 @@ Crashlytics uploads exception messages verbatim, and the Words, Rolls, dice entr
 ## Consequences
 
 - CI and every build need the real config files committed (`google-services.json` per flavor, `GoogleService-Info.plist` per project), or the Android Gradle plugin and the iOS copy step fail.
-- The iOS release configurations run the Crashlytics dSYM upload script.
+- The iOS dSYM upload script runs whenever collection is on: always in release configurations, and in a debug build only with the local override, which also makes the dSYM. Without it that build's reports could not be symbolicated.
+- The app version (Android `versionName`/`versionCode`, iOS `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`) is set in both places and appears in every report.
