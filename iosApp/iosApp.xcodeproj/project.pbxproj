@@ -252,7 +252,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Release configurations only: the debug ones collect nothing, so there is nothing to symbolicate.\ncase \"$CONFIGURATION\" in\n  Release|BetaRelease) \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" ;;\n  *) echo \"Skipping the Crashlytics dSYM upload for $CONFIGURATION\" ;;\nesac\n";
+			shellScript = "# Follows collection, not the configuration: release builds always, debug builds only with the override.\nif [ \"YES\" = \"$FIREBASE_COLLECTION_ENABLED\" ]; then\n  echo \"Uploading the dSYM to Crashlytics for $CONFIGURATION\"\n  \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nelse\n  echo \"Skipping the Crashlytics dSYM upload: collection is off for $CONFIGURATION\"\nfi\n";
 		};
 		4119E3486101BE674B2355DE /* Copy GoogleService-Info.plist */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -459,7 +459,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEBUG_INFORMATION_FORMAT = "$(DEBUG_INFORMATION_FORMAT_$(FIREBASE_COLLECTION_ENABLED))";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -736,7 +736,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEBUG_INFORMATION_FORMAT = "$(DEBUG_INFORMATION_FORMAT_$(FIREBASE_COLLECTION_ENABLED))";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;

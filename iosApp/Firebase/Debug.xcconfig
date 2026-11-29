@@ -1,4 +1,8 @@
 // Debug builds collect no crash reports or analytics, so developers don't skew the data.
 FIREBASE_COLLECTION_ENABLED = NO
-// To see events in Firebase DebugView, create the git-ignored Firebase/Local.xcconfig with `FIREBASE_COLLECTION_ENABLED = YES`.
+// To collect from a local debug build (DebugView, readable crash reports), create the git-ignored
+// Firebase/Local.xcconfig with `FIREBASE_COLLECTION_ENABLED = YES`. That also makes the dSYM and uploads it.
 #include? "Local.xcconfig"
+// Picked by FIREBASE_COLLECTION_ENABLED in project.yml: a dSYM only when collection is on, to keep normal debug builds fast.
+DEBUG_INFORMATION_FORMAT_NO = dwarf
+DEBUG_INFORMATION_FORMAT_YES = dwarf-with-dsym
