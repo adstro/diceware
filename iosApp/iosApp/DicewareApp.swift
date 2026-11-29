@@ -11,8 +11,11 @@ struct DicewareApp: App {
 
     init() {
         // Collection follows the build configuration (Info.plist); the config file is copied in per configuration.
-        FirebaseApp.configure()
-        CrashReportingKt.installCrashReporting()
+        // With collection off Firebase isn't started at all, because Analytics still registers an installation.
+        if Bundle.main.object(forInfoDictionaryKey: "FirebaseCrashlyticsCollectionEnabled") as? String == "YES" {
+            FirebaseApp.configure()
+            CrashReportingKt.installCrashReporting()
+        }
     }
 
     var body: some Scene {
