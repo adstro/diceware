@@ -63,6 +63,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         TARGETED_DEVICE_FAMILY: "1,2"
         FIREBASE_PROJECT: Prod
+        # Firebase's static libraries register Analytics through Objective-C classes the linker drops without this.
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
       # A separate bundle ID so beta installs beside prod and its crash reports stay apart.
       configs:
