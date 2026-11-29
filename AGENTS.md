@@ -28,6 +28,7 @@ Release builds send Crashlytics reports and Analytics statistics; debug builds (
 - HARD RULE: nothing sent to Firebase may contain or help reveal a Passphrase. Crashlytics uploads exception messages verbatim, so every `throw`, `error(...)`, `require`/`check` message, `fatalError` and `preconditionFailure` is a fixed string. Never interpolate a Word, Roll, dice entry, Separator, Passphrase or Word List content into one, and never add custom events, keys or log lines.
 - Config files (one Firebase project each for prod and beta): `androidApp/src/prod/google-services.json`, `androidApp/src/beta/google-services.json`, `iosApp/Firebase/Prod/GoogleService-Info.plist`, `iosApp/Firebase/Beta/GoogleService-Info.plist`. A build phase copies the right plist into the iOS app per configuration.
 - Collect in a local debug build (to see events in Firebase DebugView). Android: `./gradlew -Pdiceware.firebaseCollection=true ...`, or `diceware.firebaseCollection=true` in the git-ignored `local.properties`. iOS: create the git-ignored `iosApp/Firebase/Local.xcconfig` containing `FIREBASE_COLLECTION_ENABLED = YES`, or pass `FIREBASE_COLLECTION_ENABLED=YES` to `xcodebuild`.
+- The app version lives in two places that must be bumped together: `versionName`/`versionCode` in `androidApp/build.gradle.kts` and `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in `iosApp/project.yml`. Crash reports carry it.
 - iOS links `FirebaseAnalyticsCore`, never `FirebaseAnalytics` (which links AdSupport and would need the App Tracking Transparency prompt).
 
 ## Android work
