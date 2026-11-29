@@ -20,7 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class EffUpdateTest {
-    private val fileSystem = FakeFileSystem()
+    private val fileSystem = FullDisk(FakeFileSystem())
 
     /** What eff.org serves: the bundled lists, unless a test changes one. */
     private val served = EffWordList.entries.associateWith { bundledText(it) }.toMutableMap()
@@ -178,6 +178,39 @@ class EffUpdateTest {
         library.checkForEffUpdates()
 
         assertEquals(EffUpdateState.UpToDate, library.effUpdateState.value)
+    }
+
+    @Test
+    fun restoringBundledListsWithAFullDiskKeepsTheUpdateAndReportsStorageFailed() = runTest {
+        served[EffWordList.LARGE] = bundledText(EffWordList.LARGE).replace("\tlarge1111\n", "\tkiwi\n")
+        val library = library()
+        library.checkForEffUpdates()
+        library.applyEffUpdate()
+        library.effUpdateState.first { it == EffUpdateState.Updated }
+        fileSystem.full = true
+
+        library.restoreBundledEffWordLists()
+        library.changeState.first { it != ChangeState.Idle }
+
+        assertEquals(ChangeState.StorageFailed, library.changeState.value)
+        assertEquals("kiwi", library.wordList(EffWordList.LARGE).resolve(listOf(1, 1, 1, 1)))
+        assertEquals(listOf(true, false, false), library.loaded().map { it.updated })
+        fileSystem.full = false
+        assertEquals("kiwi", library().also { it.loaded() }.wordList(EffWordList.LARGE).resolve(listOf(1, 1, 1, 1)))
+    }
+
+    @Test
+    fun applyingAnUpdateWithAFullDiskChangesNothing() = runTest {
+        served[EffWordList.LARGE] = bundledText(EffWordList.LARGE).replace("\tlarge1111\n", "\tkiwi\n")
+        val library = library()
+        library.checkForEffUpdates()
+        fileSystem.full = true
+
+        library.applyEffUpdate()
+        library.effUpdateState.first { it is EffUpdateState.Failed }
+
+        assertEquals(EffUpdateState.Failed(EffUpdateError.StorageFailed), library.effUpdateState.value)
+        assertEquals("large1111", library.wordList(EffWordList.LARGE).resolve(listOf(1, 1, 1, 1)))
     }
 
     @Test

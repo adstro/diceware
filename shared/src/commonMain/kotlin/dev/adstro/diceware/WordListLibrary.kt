@@ -38,6 +38,14 @@ sealed interface ImportState {
     data class Failed(val error: ImportError) : ImportState
 }
 
+/** Word Lists screen state for a rename, delete or restore of the bundled EFF Word Lists. */
+sealed interface ChangeState {
+    data object Idle : ChangeState
+
+    /** Saving failed, most likely out of storage space; nothing was changed. */
+    data object StorageFailed : ChangeState
+}
+
 private const val MAX_NAME_LENGTH = 100
 
 /**
@@ -68,6 +76,9 @@ class WordListLibrary(
 
     private val mutableImportState = MutableStateFlow<ImportState>(ImportState.Idle)
     val importState: StateFlow<ImportState> = mutableImportState.asStateFlow()
+
+    private val mutableChangeState = MutableStateFlow<ChangeState>(ChangeState.Idle)
+    val changeState: StateFlow<ChangeState> = mutableChangeState.asStateFlow()
 
     val effUpdateState: StateFlow<EffUpdateState> = eff.state
 
@@ -155,6 +166,11 @@ class WordListLibrary(
         mutableImportState.update { if (it is ImportState.Importing) it else ImportState.Idle }
     }
 
+    /** Back to [ChangeState.Idle] once the user has seen that a change failed. */
+    fun dismissChangeResult() {
+        mutableChangeState.value = ChangeState.Idle
+    }
+
     /** Renames a Custom Word List; a blank name is ignored. EFF Word Lists can't be renamed. */
     fun rename(id: CustomWordListId, name: String) {
         val newName = name.trim().take(MAX_NAME_LENGTH)
@@ -167,8 +183,15 @@ class WordListLibrary(
     /** Deletes a Custom Word List; if it was the Selected Word List the Generator falls back to EFF Large. */
     fun delete(id: CustomWordListId) {
         // Closed on the caller's thread, the one that rolls, so no Roll can be reading it.
-        custom.getAndUpdate { it - id }[id]?.close()
-        changeIndex { list -> list.filterNot { it is IndexEntry.Custom && it.sha256 == id.sha256 } }
+        val closed = custom.getAndUpdate { it - id }[id]
+        closed?.close()
+        changeIndex(undo = {
+            // Still saved, so still there: open it again.
+            if (closed != null) {
+                index.entries.value.firstOrNull { it.sha256 == id.sha256 }
+                    ?.let { entry -> custom.update { it + (id to index.open(entry)) } }
+            }
+        }) { list -> list.filterNot { it is IndexEntry.Custom && it.sha256 == id.sha256 } }
     }
 
     /**
@@ -186,7 +209,7 @@ class WordListLibrary(
     /** Goes back to the EFF Word Lists bundled with the app, removing any updated copies. */
     fun restoreBundledEffWordLists() {
         eff.closeCopies()
-        changeIndex { list -> list.filterIsInstance<IndexEntry.Custom>() }
+        changeIndex(undo = eff::reopenCopies) { list -> list.filterIsInstance<IndexEntry.Custom>() }
     }
 
     private fun duplicateOf(sha256: String): ImportError? =
@@ -195,11 +218,17 @@ class WordListLibrary(
 
     private fun customEntries() = index.entries.value.filterIsInstance<IndexEntry.Custom>()
 
-    private fun changeIndex(change: (List<IndexEntry>) -> List<IndexEntry>) {
+    /** Saves the index [change]d. On a storage failure nothing changes: [undo] reopens what was closed. */
+    private fun changeIndex(undo: () -> Unit = {}, change: (List<IndexEntry>) -> List<IndexEntry>) {
         scope.launch {
             withContext(ioContext) {
                 awaitLoaded()
-                index.lock.withLock { index.save(change(index.entries.value)) }
+                try {
+                    index.lock.withLock { index.save(change(index.entries.value)) }
+                } catch (e: IOException) {
+                    undo()
+                    mutableChangeState.value = ChangeState.StorageFailed
+                }
             }
             publish()
         }

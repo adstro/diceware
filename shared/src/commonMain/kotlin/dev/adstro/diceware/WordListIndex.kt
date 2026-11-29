@@ -36,6 +36,8 @@ private fun IndexEntry.toSaved() = when (this) {
 }
 
 internal const val INDEX_FILE = "index.json"
+internal const val DAMAGED_INDEX_FILE = "$INDEX_FILE.damaged"
+private const val RECOVERED_NAME_HASH_LENGTH = 8
 internal const val STAGING_DIR = "importing"
 internal const val EFF_STAGING_DIR = "eff-update"
 
@@ -58,7 +60,7 @@ internal class WordListIndex(val fileSystem: FileSystem, val directory: Path) {
         fileSystem.createDirectories(directory)
         fileSystem.deleteRecursively(directory / STAGING_DIR)
         fileSystem.deleteRecursively(directory / EFF_STAGING_DIR)
-        val saved = read()
+        val saved = read() ?: recover()
         entries.value = saved
         deleteFilesNotIn(saved)
         return saved
@@ -66,9 +68,7 @@ internal class WordListIndex(val fileSystem: FileSystem, val directory: Path) {
 
     /** Saves [list] as the index, deleting the files of Word Lists no longer in it. */
     fun save(list: List<IndexEntry>) {
-        val temporary = directory / "$INDEX_FILE.tmp"
-        fileSystem.write(temporary) { writeUtf8(Json.encodeToString(list.map { it.toSaved() })) }
-        fileSystem.atomicMove(temporary, directory / INDEX_FILE)
+        write(list)
         entries.value = list
         deleteFilesNotIn(list)
     }
@@ -80,19 +80,49 @@ internal class WordListIndex(val fileSystem: FileSystem, val directory: Path) {
 
     fun open(entry: IndexEntry) = DiskWordList(entry.dicePerRoll, fileSystem, directory, entry.sha256)
 
-    /** The saved index is app-private but still read defensively: a damaged index lists no Custom Word Lists. */
-    private fun read(): List<IndexEntry> = runCatching {
-        Json.decodeFromString<List<SavedEntry>>(fileSystem.read(directory / INDEX_FILE) { readUtf8() })
-            .map { it.toEntry() }
-            .filter { entry ->
-                WORD_LIST_FILES.all { fileSystem.exists(directory / wordListFileName(entry.sha256, it)) }
-            }
-    }.getOrDefault(emptyList())
+    private fun write(list: List<IndexEntry>) {
+        val temporary = directory / "$INDEX_FILE.tmp"
+        fileSystem.write(temporary) { writeUtf8(Json.encodeToString(list.map { it.toSaved() })) }
+        fileSystem.atomicMove(temporary, directory / INDEX_FILE)
+    }
+
+    /** The saved index, or null if it is damaged; no index yet lists nothing. */
+    private fun read(): List<IndexEntry>? {
+        if (!fileSystem.exists(directory / INDEX_FILE)) return emptyList()
+        return runCatching {
+            Json.decodeFromString<List<SavedEntry>>(fileSystem.read(directory / INDEX_FILE) { readUtf8() })
+                .map { it.toEntry() }
+                .filter { entry ->
+                    WORD_LIST_FILES.all { fileSystem.exists(directory / wordListFileName(entry.sha256, it)) }
+                }
+        }.getOrNull()
+    }
+
+    /**
+     * Lists every complete Word List file pair found, as Custom Word Lists, when the index is damaged: the files
+     * hold all the Words, only the names were in the index. The damaged index is kept as [DAMAGED_INDEX_FILE]
+     * and replaced with the recovered one, best effort: if that fails the index stays damaged and the next launch
+     * recovers again, so no file is ever deleted for lack of an index.
+     */
+    private fun recover(): List<IndexEntry> {
+        val recovered = fileSystem.list(directory).mapNotNull { file ->
+            val sha256 = file.name.removeSuffix(".$WORDS_FILE").takeIf { it != file.name } ?: return@mapNotNull null
+            val offsets = fileSystem.metadataOrNull(directory / wordListFileName(sha256, OFFSETS_FILE))?.size
+            // The offsets file holds one 8-byte offset before the first Word and one after each.
+            val dicePerRoll = offsets?.let { exactLog6(it / Long.SIZE_BYTES - 1) } ?: return@mapNotNull null
+            IndexEntry.Custom(sha256, "Recovered ${sha256.take(RECOVERED_NAME_HASH_LENGTH)}", dicePerRoll)
+        }
+        runCatching {
+            fileSystem.copy(directory / INDEX_FILE, directory / DAMAGED_INDEX_FILE)
+            write(recovered)
+        }
+        return recovered
+    }
 
     /** Removes Word List files a deletion or interrupted import left behind. */
     private fun deleteFilesNotIn(list: List<IndexEntry>) {
         val keep = list.flatMap { entry -> WORD_LIST_FILES.map { wordListFileName(entry.sha256, it) } }.toSet() +
-            INDEX_FILE
+            INDEX_FILE + DAMAGED_INDEX_FILE
         // Best effort: whatever can't be deleted now is retried at the next launch.
         fileSystem.list(directory)
             .filter { it.name !in keep && it.name != STAGING_DIR && it.name != EFF_STAGING_DIR }

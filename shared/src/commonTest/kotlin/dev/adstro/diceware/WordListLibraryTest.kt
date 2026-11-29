@@ -254,6 +254,66 @@ class WordListLibraryTest {
     }
 
     @Test
+    fun renamingWithAFullDiskKeepsTheNameAndReportsStorageFailed() = runTest {
+        val disk = FullDisk(fileSystem)
+        val library = library(disk)
+        library.importText("animals.txt", plain(4))
+        val id = library.loaded().last().id as CustomWordListId
+        disk.full = true
+
+        library.rename(id, "Beasts")
+        library.changeState.first { it != ChangeState.Idle }
+
+        assertEquals(ChangeState.StorageFailed, library.changeState.value)
+        assertEquals("animals", library.wordLists.value.last().name)
+        library.dismissChangeResult()
+        assertEquals(ChangeState.Idle, library.changeState.value)
+        disk.full = false
+        fileSystem.allowDeletingOpenFiles = true
+        assertEquals("animals", library().loaded().last().name)
+    }
+
+    @Test
+    fun deletingWithAFullDiskKeepsTheListUsableAndSaved() = runTest {
+        val disk = FullDisk(fileSystem)
+        val library = library(disk)
+        library.importText("animals.txt", plain(4))
+        val id = library.loaded().last().id as CustomWordListId
+        disk.full = true
+
+        library.delete(id)
+        library.changeState.first { it != ChangeState.Idle }
+
+        assertEquals(ChangeState.StorageFailed, library.changeState.value)
+        assertEquals(4, library.wordLists.value.size)
+        assertEquals("w7", library.wordList(id)!!.resolve(listOf(1, 1, 2, 2)))
+        disk.full = false
+        fileSystem.allowDeletingOpenFiles = true
+        val next = library()
+        assertEquals("animals", next.loaded().last().name)
+        assertEquals("w7", next.wordList(id)!!.resolve(listOf(1, 1, 2, 2)))
+    }
+
+    @Test
+    fun aDamagedIndexStillListsTheCustomWordListsItsFilesHold() = runTest {
+        val first = library()
+        first.importText("animals.txt", plain(4))
+        val id = first.loaded().last().id as CustomWordListId
+        val index = "/lists/index.json".toPath()
+        val damaged = fileSystem.read(index) { readUtf8() }.dropLast(8)
+        fileSystem.write(index) { writeUtf8(damaged) }
+
+        fileSystem.allowDeletingOpenFiles = true
+        val second = library()
+
+        assertEquals(4, second.loaded().size)
+        assertEquals("w7", second.wordList(id)!!.resolve(listOf(1, 1, 2, 2)))
+        // The damaged index is kept aside, and the recovered one survives a restart.
+        assertEquals(damaged, fileSystem.read("/lists/index.json.damaged".toPath()) { readUtf8() })
+        assertEquals("w7", library().also { it.loaded() }.wordList(id)!!.resolve(listOf(1, 1, 2, 2)))
+    }
+
+    @Test
     fun aFileThatCanNotBeReadIsRejectedAsUnreadable() = runTest {
         val library = library()
 

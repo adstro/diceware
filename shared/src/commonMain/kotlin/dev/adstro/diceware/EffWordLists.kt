@@ -159,6 +159,12 @@ internal class EffWordLists(
         pending = emptyList()
     }
 
+    /** Uses the saved updated copies again, after [closeCopies] and a failure to remove them. */
+    fun reopenCopies() {
+        copies.value =
+            index.entries.value.filterIsInstance<IndexEntry.EffCopy>().associate { it.wordList to index.open(it) }
+    }
+
     /** Stops using the updated copies; the caller then removes them from the index. */
     fun closeCopies() {
         // Closed on the caller's thread, the one that rolls, so no Roll can be reading them.

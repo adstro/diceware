@@ -224,7 +224,7 @@ private fun String.fields(): List<String> {
     return fields
 }
 
-private fun exactLog6(count: Long): Int? {
+internal fun exactLog6(count: Long): Int? {
     var n = 0
     var power = 1L
     while (power < count) {
