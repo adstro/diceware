@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "761454103336",
+    "project_id": "dev-adstro-diceware",
+    "storage_bucket": "dev-adstro-diceware.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:761454103336:android:ab606b84472fc7eb3a1e1d",
+        "android_client_info": {
+          "package_name": "dev.adstro.diceware"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB25SByu2770WS-PuG5mxEI9H7By7Ck0QE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
