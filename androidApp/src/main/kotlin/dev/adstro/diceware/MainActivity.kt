@@ -201,9 +201,9 @@ class GeneratorViewModel @JvmOverloads constructor(
      */
     fun import(uri: Uri): Boolean {
         val app = getApplication<Application>()
-        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
+        // Package visibility hides most other apps' providers (null), so only a match with this app refuses the URI.
         val provider = uri.authority?.let { app.packageManager.resolveContentProvider(it, 0) }
-        if (provider?.packageName == app.packageName) return false
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT || provider?.packageName == app.packageName) return false
         val resolver = app.contentResolver
         viewModelScope.launch {
             val (name, size) = withContext(ioContext) { nameAndSize(resolver, uri) }
