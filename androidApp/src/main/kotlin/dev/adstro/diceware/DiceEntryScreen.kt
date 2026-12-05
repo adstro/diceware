@@ -40,19 +40,18 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiceEntryScreen(
-    entry: DiceEntryState,
+    entry: DiceEntryState?,
     onDie: (Int) -> Unit,
     onRemoveLastDie: () -> Unit,
     onNavigateUp: () -> Unit,
     modifier: Modifier = Modifier,
-    loading: Boolean = false,
 ) {
     Scaffold(
         modifier = modifier,
         topBar = { DiceEntryTopBar(onNavigateUp) },
     ) { innerPadding ->
-        // Like the Generator screen: dice entered before the Word Lists load would be ignored.
-        if (loading) return@Scaffold
+        // No entry while the Word Lists load, when dice would be ignored: like the Generator screen, show nothing yet.
+        if (entry == null) return@Scaffold
         Column(
             modifier = Modifier
                 .fillMaxSize()

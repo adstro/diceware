@@ -209,13 +209,7 @@ class GeneratorScreenTest {
         rule.runOnUiThread {
             rule.activity.setContent {
                 DicewareTheme {
-                    DiceEntryScreen(
-                        DiceEntryState(emptyList(), wordCount = 6, DiceStep.WORD, diceInRoll = 5, roll = emptyList()),
-                        onDie = {},
-                        onRemoveLastDie = {},
-                        onNavigateUp = {},
-                        loading = true,
-                    )
+                    DiceEntryScreen(null, onDie = {}, onRemoveLastDie = {}, onNavigateUp = {})
                 }
             }
         }
