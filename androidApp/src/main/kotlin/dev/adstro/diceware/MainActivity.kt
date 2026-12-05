@@ -201,6 +201,8 @@ class GeneratorViewModel @JvmOverloads constructor(
     fun import(uri: Uri): Boolean {
         val app = getApplication<Application>()
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
+        val provider = uri.authority?.let { app.packageManager.resolveContentProvider(it, 0) }
+        if (provider?.packageName == app.packageName) return false
         val resolver = app.contentResolver
         viewModelScope.launch {
             val (name, size) = withContext(ioContext) { nameAndSize(resolver, uri) }
