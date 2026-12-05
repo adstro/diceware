@@ -55,13 +55,14 @@ struct DicewareApp: App {
             // @Sendable: the core calls this off the main thread, so it must not inherit main-actor isolation.
             readBundled: { @Sendable wordList in
                 // The lists ship inside the app bundle, so a missing or unreadable file is a build error.
+                // Crashlytics uploads fatalError messages, so every one in this file is a fixed string.
                 guard let url = Bundle.main.url(forResource: wordList.fileName, withExtension: nil) else {
-                    fatalError("\(wordList.fileName) is missing from the app bundle")
+                    fatalError("A bundled Word List is missing from the app bundle")
                 }
                 do {
                     return try String(contentsOf: url, encoding: .utf8)
                 } catch {
-                    fatalError("Couldn't read bundled \(wordList.fileName): \(error)")
+                    fatalError("Couldn't read a bundled Word List")
                 }
             },
             settingsPath: settingsPath,
@@ -87,7 +88,7 @@ struct DicewareApp: App {
             values.isExcludedFromBackup = true
             try directory.setResourceValues(values)
         } catch {
-            fatalError("Couldn't create \(directory.lastPathComponent) excluded from backup: \(error)")
+            fatalError("Couldn't create a directory excluded from backup")
         }
         return directory
     }
@@ -102,7 +103,7 @@ struct DicewareApp: App {
                 create: true
             )
         } catch {
-            fatalError("Couldn't open Application Support: \(error)")
+            fatalError("Couldn't open Application Support")
         }
     }
 }
