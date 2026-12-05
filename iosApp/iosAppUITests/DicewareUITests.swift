@@ -136,7 +136,7 @@ final class DicewareUITests: XCTestCase {
         XCTAssertTrue(text("Strength: 62.0 bits").exists)
 
         openMenuItem("Word Lists")
-        row("Animals").swipeLeft()
+        reveal("Rename", in: row("Animals"))
         app.buttons["Rename"].tap()
         let name = app.alerts["Rename Word List"].textFields.firstMatch
         name.tap()
@@ -144,7 +144,7 @@ final class DicewareUITests: XCTestCase {
         app.alerts["Rename Word List"].buttons["Rename"].tap()
         XCTAssertTrue(row("Beasts").waitForExistence(timeout: timeout))
 
-        row("Beasts").swipeLeft()
+        reveal("Delete", in: row("Beasts"))
         app.buttons["Delete"].tap()
         app.sheets.buttons["Delete"].firstMatch.tap()
         XCTAssertTrue(waitUntil { !self.row("Beasts").exists })
@@ -214,6 +214,9 @@ final class DicewareUITests: XCTestCase {
             XCTAssertTrue(scrollToHittable(control), control.debugDescription)
         }
         app.switches["Add a symbol"].switches.firstMatch.tap()
+        XCTAssertEqual(app.switches["Add a symbol"].value as? String, "1")
+        // The Passphrase is scrolled off screen by now, where XCUITest may not list it.
+        for _ in 0..<5 where words().isEmpty { app.swipeDown() }
         XCTAssertTrue(waitUntil { self.words().count == 7 })
     }
 
@@ -275,6 +278,16 @@ final class DicewareUITests: XCTestCase {
         guard element.waitForExistence(timeout: timeout) else { return false }
         for _ in 0..<5 where !element.isHittable { app.swipeUp() }
         return element.isHittable
+    }
+
+    /// Swipes [row] left until its swipe action [action] shows; a slow simulator can miss the first swipe.
+    private func reveal(_ action: String, in row: XCUIElement) {
+        XCTAssertTrue(row.waitForExistence(timeout: timeout))
+        for _ in 0..<3 where !app.buttons[action].exists {
+            row.swipeLeft()
+            _ = app.buttons[action].waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(app.buttons[action].exists, action)
     }
 
     private func waitUntil(_ condition: @escaping () -> Bool) -> Bool {
