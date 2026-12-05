@@ -120,6 +120,51 @@ struct WordListsTests {
             == "Not imported: no line has the Roll 1122.")
     }
 
+    @Test func everyRejectedImportSaysWhyNamingTheLine() {
+        let messages: [(ImportError, String)] = [
+            (ImportErrorWrongWordCount(wordCount: 1000), "Not imported: the file has 1,000 Words, but a Word List "
+                + "needs exactly 6ⁿ Words (1,296, 7,776, 46,656, …)."),
+            (ImportErrorDuplicateWord(line: 9, word: "Kiwi", firstLine: 2), "Not imported: line 9, “Kiwi”, repeats "
+                + "the Word on line 2 (ignoring case)."),
+            (ImportErrorRepeatedRoll(line: 5, firstLine: 1), "Not imported, line 5: the Roll repeats the Roll on "
+                + "line 1."),
+            (ImportErrorAlreadyImported(name: "Animals"), "Not imported: already imported as Animals."),
+            (ImportErrorUnreadable.shared, "Not imported: the file could not be read."),
+            (ImportErrorStorageFailed.shared, "Not imported: there is not enough storage space. Nothing was saved."),
+            (ImportErrorBadLine(line: 3, problem: .invalidRoll), "Not imported, line 3: the Roll must be digits "
+                + "1 to 6."),
+            (ImportErrorBadLine(line: 3, problem: .mixedRollLength), "Not imported, line 3: the Roll has a different "
+                + "number of dice from line 1."),
+            (ImportErrorBadLine(line: 3, problem: .missingRoll), "Not imported, line 3: there is no Roll."),
+            (ImportErrorBadLine(line: 3, problem: .lineTooLong), "Not imported: line 3 is too long to be a Word."),
+            (ImportErrorBadLine(line: 3, problem: .notText), "Not imported: line 3 is not UTF-8 text.")
+        ]
+
+        for (error, message) in messages { #expect(WordListsView.message(for: error) == message) }
+    }
+
+    @Test func everyFailedEffCheckSaysWhyAndThatNothingChanged() {
+        let messages: [(EffUpdateError, String)] = [
+            (EffUpdateErrorOffline.shared, "Couldn’t reach eff.org. Check your connection and try again. "
+                + "Nothing was changed."),
+            (EffUpdateErrorHttpStatus(code: 503), "eff.org answered with error 503. Nothing was changed."),
+            (EffUpdateErrorTooLarge.shared, "The download from eff.org was over 1 MB, so it was refused. "
+                + "Nothing was changed."),
+            (EffUpdateErrorStorageFailed.shared, "There is not enough storage space for the update. "
+                + "Nothing was changed.")
+        ]
+
+        for (error, message) in messages { #expect(WordListsView.message(for: error) == message) }
+    }
+
+    @Test func anEffUpdateThatOnlyReordersWordsSaysSo() {
+        let change = EffWordListChange(
+            wordList: .large, wordsAdded: 0, wordsRemoved: 0, sampleAdded: [], sampleRemoved: []
+        )
+
+        #expect(WordListsView.summary(of: change) == ["EFF Large: the same Words, matched to different Rolls"])
+    }
+
     @Test func customWordListsAreExcludedFromBackup() throws {
         let values = try wordListsDirectory.resourceValues(forKeys: [.isExcludedFromBackupKey])
         #expect(values.isExcludedFromBackup == true)

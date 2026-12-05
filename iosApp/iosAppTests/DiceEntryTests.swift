@@ -28,6 +28,31 @@ struct DiceEntryTests {
         #expect(ready.passphrase == "abacus zoom abacus abacus abacus abacus")
     }
 
+    @Test func aDigitAndASymbolAreEachRolledWithTwoDiceAfterTheWords() async throws {
+        for await state in generator.state where !(state is GeneratorStateLoading) { break }
+        generator.change(option: OptionChangeSetMode(mode: .dice))
+        generator.change(option: OptionChangeSetAppendDigit(on: true))
+        generator.change(option: OptionChangeSetAppendSymbol(on: true))
+        generator.startDiceEntry()
+
+        for _ in 0..<30 { generator.enterDie(face: 1) }
+        #expect(DiceEntryView.prompt(for: generator.diceEntry.value) == "Digit: roll 2 dice")
+        // 6 6 is one of the six two-dice outcomes that would favor some digits, so it is rolled again.
+        generator.enterDie(face: 6)
+        generator.enterDie(face: 6)
+        #expect(generator.diceEntry.value.rerollDigit)
+        #expect(DiceEntryView.prompt(for: generator.diceEntry.value) == "Digit: roll 2 dice")
+        generator.enterDie(face: 1)
+        generator.enterDie(face: 1)
+        #expect(DiceEntryView.prompt(for: generator.diceEntry.value) == "Symbol: roll 2 dice")
+        generator.enterDie(face: 1)
+        generator.enterDie(face: 1)
+
+        #expect(DiceEntryView.prompt(for: generator.diceEntry.value) == "Every Roll is entered.")
+        let ready = try #require(generator.state.value as? GeneratorStateReady)
+        #expect(ready.passphrase == "abacus abacus abacus abacus abacus abacus0!")
+    }
+
     @Test func dieButtonsAreLabeledForVoiceOver() {
         #expect((1...6).map(DiceEntryView.label(face:)) == (1...6).map { "Die face \($0)" })
     }
