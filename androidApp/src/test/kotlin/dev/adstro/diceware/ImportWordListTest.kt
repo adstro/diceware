@@ -93,6 +93,36 @@ class ImportWordListTest {
     }
 
     @Test
+    fun relaunchingAShareFromRecentsDoesNotImportItAgain() {
+        serveList(shared)
+
+        // Recents relaunches the task with its original share intent, flagged as launched from history.
+        launch(
+            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, shared)
+                .addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY),
+        )
+
+        rule.waitForIdle()
+        assertEquals(ImportState.Idle, library.importState.value)
+        assertEquals(3, library.wordLists.value.size)
+        rule.onNodeWithText("Roll new passphrase").assertExists()
+    }
+
+    @Test
+    fun aContentUriOfThisAppsOwnProviderIsNeverRead() {
+        // The app's own providers can reach its private files, which another app must not get it to import.
+        val own = Uri.parse("content://${app.packageName}.androidx-startup/animals.txt")
+        serveList(own)
+
+        launch(Intent(Intent.ACTION_VIEW).setDataAndType(own, "text/plain"))
+
+        rule.waitForIdle()
+        assertEquals(ImportState.Idle, library.importState.value)
+        assertEquals(3, library.wordLists.value.size)
+        rule.onNodeWithText("Roll new passphrase").assertExists()
+    }
+
+    @Test
     fun aCustomWordListCanBeRenamedAndDeleted() {
         serveList(shared)
         launch(Intent(Intent.ACTION_VIEW).setDataAndType(shared, "text/plain"))
