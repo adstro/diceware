@@ -21,22 +21,56 @@ enum PassphraseClipboard {
 }
 
 /// Hides the app behind a plain cover whenever the scene is not active, so the app switcher snapshot never shows a
-/// Passphrase.
+/// Passphrase, and while the screen is recorded or mirrored (AirPlay included), like FLAG_SECURE on Android.
 struct PrivacyCover: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
+    @State private var captured = false
 
     // Inactive too: the app switcher shows the inactive scene before the background snapshot is taken.
-    static func isShown(in phase: ScenePhase) -> Bool { phase != .active }
+    static func isShown(in phase: ScenePhase, captured: Bool) -> Bool { phase != .active || captured }
 
     func body(content: Content) -> some View {
-        content.overlay {
-            if Self.isShown(in: scenePhase) {
-                ZStack {
-                    Color(uiColor: .systemBackground)
-                    Text("Diceware").font(.largeTitle)
+        content
+            .background { CaptureStateReader { captured = $0 } }
+            .overlay {
+                if Self.isShown(in: scenePhase, captured: captured) {
+                    ZStack {
+                        Color(uiColor: .systemBackground)
+                        Text("Diceware").font(.largeTitle)
+                    }
+                    .ignoresSafeArea()
                 }
-                .ignoresSafeArea()
             }
-        }
     }
+}
+
+/// Reports whether the scene's screen is being captured (recorded, mirrored or sent over AirPlay). SwiftUI has no
+/// environment value for this, so a UIView reads the scene capture state trait.
+struct CaptureStateReader: UIViewRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeUIView(context: Context) -> CaptureStateView { CaptureStateView(onChange: onChange) }
+
+    func updateUIView(_ uiView: CaptureStateView, context: Context) { uiView.onChange = onChange }
+}
+
+final class CaptureStateView: UIView {
+    var onChange: (Bool) -> Void
+
+    init(onChange: @escaping (Bool) -> Void) {
+        self.onChange = onChange
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        registerForTraitChanges([UITraitSceneCaptureState.self]) { (view: CaptureStateView, _) in view.report() }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("CaptureStateView is never decoded") }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        report()
+    }
+
+    private func report() { onChange(traitCollection.sceneCaptureState == .active) }
 }

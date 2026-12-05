@@ -36,8 +36,27 @@ struct PrivacyTests {
     }
 
     @Test func privacyCoverShowsWheneverTheSceneIsNotActive() {
-        #expect(PrivacyCover.isShown(in: .background))
-        #expect(PrivacyCover.isShown(in: .inactive))
-        #expect(!PrivacyCover.isShown(in: .active))
+        #expect(PrivacyCover.isShown(in: .background, captured: false))
+        #expect(PrivacyCover.isShown(in: .inactive, captured: false))
+        #expect(!PrivacyCover.isShown(in: .active, captured: false))
+    }
+
+    @Test func privacyCoverShowsWhileTheScreenIsCaptured() {
+        #expect(PrivacyCover.isShown(in: .active, captured: true))
+    }
+
+    @Test func captureStateViewReportsWhenTheScreenStartsAndStopsBeingCaptured() {
+        var reports: [Bool] = []
+        let view = CaptureStateView { reports.append($0) }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        window.addSubview(view)
+
+        view.traitOverrides.sceneCaptureState = .active
+        view.updateTraitsIfNeeded()
+        view.traitOverrides.sceneCaptureState = .inactive
+        view.updateTraitsIfNeeded()
+
+        #expect(reports.first == false)
+        #expect(reports.dropFirst() == [true, false])
     }
 }

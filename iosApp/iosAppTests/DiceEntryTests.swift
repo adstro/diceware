@@ -32,12 +32,13 @@ struct DiceEntryTests {
         #expect((1...6).map(DiceEntryView.label(face:)) == (1...6).map { "Die face \($0)" })
     }
 
-    @Test func theDiceEntrySheetIsCoveredWhenTheSceneIsNotActive() {
+    @Test func theDiceEntrySheetIsCoveredWhenTheSceneIsNotActiveOrTheScreenIsCaptured() {
         // The root view's cover does not reach a sheet, so the sheet carries its own.
         let sheet = GeneratorView.diceEntrySheet(generator: generator)
 
         #expect(type(of: sheet.modifier) == PrivacyCover.self)
-        #expect(PrivacyCover.isShown(in: .inactive))
-        #expect(PrivacyCover.isShown(in: .background))
+        #expect(PrivacyCover.isShown(in: .inactive, captured: false))
+        #expect(PrivacyCover.isShown(in: .background, captured: false))
+        #expect(PrivacyCover.isShown(in: .active, captured: true))
     }
 }
