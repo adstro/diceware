@@ -33,6 +33,10 @@ Release builds send Crashlytics reports and Analytics statistics; debug builds (
 - The shared core's iOS source set uses Touchlab CrashKiOS (`installCrashReporting()`, called after `FirebaseApp.configure()`) so an uncaught Kotlin exception reaches Crashlytics with its type, message and frames. It only bridges to the Crashlytics linked into the app; the core never links the Firebase SDK. Its messages are uploaded, so the hard rule above applies to them.
 - iOS links `FirebaseAnalyticsCore`, never `FirebaseAnalytics` (which links AdSupport and would need the App Tracking Transparency prompt).
 
+## App icon
+
+`scripts/generate-app-icons.py` generates every app icon: the Android adaptive icon (`ic_launcher_foreground.xml`, `ic_launcher_background.xml`, monochrome reusing the foreground), the iOS `AppIcon.appiconset` (light, dark and tinted) and `design/play-store-icon-512.png`. Never hand-edit those files; change the script and rerun it from the repo root with `uvx --with resvg-py==0.5.0 --with pillow==13.0.0 python scripts/generate-app-icons.py`.
+
 ## Android work
 
 Always use the installed Android skills for Android work:

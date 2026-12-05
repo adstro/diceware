@@ -11,6 +11,7 @@
 		09DD97AD9C0FA8903D79097D /* DiceEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8023B194DC87D47B1D3E8337 /* DiceEntryView.swift */; };
 		1A397C7C348B18797D9242AF /* eff_large_wordlist.txt in Resources */ = {isa = PBXBuildFile; fileRef = A4F95918719AE0E046394A1B /* eff_large_wordlist.txt */; };
 		1C81D6F669B7BB6D2FFCCEB3 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4280FE56D29CEB92C3578819 /* FirebaseAnalyticsCore */; };
+		22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F543015C899423D4B01CEB2E /* Assets.xcassets */; };
 		33B8091A7C54214DF5E822B4 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3462B42767C2967F05A7FC /* AboutView.swift */; };
 		3DE52C42A54B6A6E362DA9AF /* WordListsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C095A36BFED3221DEBB61DE0 /* WordListsTests.swift */; };
 		4361743AA269158A01337511 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6A8D1EB5C724332B1C0F728D /* Localizable.xcstrings */; };
@@ -57,6 +58,7 @@
 		CB496A3E2AB8440C7772E874 /* GeneratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratorTests.swift; sourceTree = "<group>"; };
 		CF3462B42767C2967F05A7FC /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		DF3162CD893D14FEEF6D05E1 /* eff_short_wordlist_2_0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = eff_short_wordlist_2_0.txt; sourceTree = "<group>"; };
+		F543015C899423D4B01CEB2E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -76,6 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				CF3462B42767C2967F05A7FC /* AboutView.swift */,
+				F543015C899423D4B01CEB2E /* Assets.xcassets */,
 				8023B194DC87D47B1D3E8337 /* DiceEntryView.swift */,
 				8CAF795E7EEBD8D4C4FF1A9A /* DicewareApp.swift */,
 				6BD206ECC829DA9444FFD9D0 /* GeneratorView.swift */,
@@ -223,6 +226,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */,
 				4361743AA269158A01337511 /* Localizable.xcstrings in Resources */,
 				1A397C7C348B18797D9242AF /* eff_large_wordlist.txt in Resources */,
 				A672AED444E8E74FB9139F54 /* eff_short_wordlist_1.txt in Resources */,

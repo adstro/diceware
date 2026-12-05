@@ -67,6 +67,7 @@ targets:
         # DICEWARE_VERSION and DICEWARE_BUILD come from version.properties, which Firebase/*.xcconfig include.
         CURRENT_PROJECT_VERSION: $(DICEWARE_BUILD)
         INFOPLIST_KEY_CFBundleDisplayName: Diceware
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
