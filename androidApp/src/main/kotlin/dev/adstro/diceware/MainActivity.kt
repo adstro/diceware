@@ -140,11 +140,13 @@ class MainActivity : ComponentActivity() {
                 }
                 entry<DiceEntryRoute> {
                     val entry by generator.diceEntry.collectAsStateWithLifecycle()
+                    val state by generator.state.collectAsStateWithLifecycle()
                     DiceEntryScreen(
                         entry,
                         onDie = generator::enterDie,
                         onRemoveLastDie = generator::removeLastDie,
                         onNavigateUp = { backStack.removeLastOrNull() },
+                        loading = state == GeneratorState.Loading,
                     )
                 }
                 entry<AboutRoute> { AboutScreen(onNavigateUp = { backStack.removeLastOrNull() }) }

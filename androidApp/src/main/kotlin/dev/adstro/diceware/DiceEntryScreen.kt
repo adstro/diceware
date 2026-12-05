@@ -45,11 +45,14 @@ fun DiceEntryScreen(
     onRemoveLastDie: () -> Unit,
     onNavigateUp: () -> Unit,
     modifier: Modifier = Modifier,
+    loading: Boolean = false,
 ) {
     Scaffold(
         modifier = modifier,
         topBar = { DiceEntryTopBar(onNavigateUp) },
     ) { innerPadding ->
+        // Like the Generator screen: dice entered before the Word Lists load would be ignored.
+        if (loading) return@Scaffold
         Column(
             modifier = Modifier
                 .fillMaxSize()

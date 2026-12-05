@@ -204,6 +204,27 @@ class GeneratorScreenTest {
     }
 
     @Test
+    fun diceEntryOffersNoDiceUntilTheWordListsHaveLoaded() {
+        // After process death Android restores the dice entry screen before the Word Lists load, when dice are ignored.
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                DicewareTheme {
+                    DiceEntryScreen(
+                        DiceEntryState(emptyList(), wordCount = 6, DiceStep.WORD, diceInRoll = 5, roll = emptyList()),
+                        onDie = {},
+                        onRemoveLastDie = {},
+                        onNavigateUp = {},
+                        loading = true,
+                    )
+                }
+            }
+        }
+
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.die_face, 1)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.navigate_up)).assertIsDisplayed()
+    }
+
+    @Test
     fun copyPutsThePassphraseOnTheClipboardMarkedSensitive() {
         val shown = shownPassphrase()
 
