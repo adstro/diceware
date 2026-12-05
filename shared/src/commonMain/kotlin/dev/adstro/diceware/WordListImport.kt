@@ -338,11 +338,10 @@ internal class DiskWordList(override val dicePerRoll: Int, fileSystem: FileSyste
     private val words = fileSystem.openReadOnly(directory / wordListFileName(name, WORDS_FILE))
     private val offsets = fileSystem.openReadOnly(directory / wordListFileName(name, OFFSETS_FILE))
 
-    // shortcut: reads a few bytes on the caller's (main) thread per Roll; move rolling off-main if that ever
-    // shows in ANR or StrictMode reports.
-
     /** Throws [WordListDamaged] if the files changed or can't be read since they were checked at launch. */
     override fun resolve(roll: List<Int>): String {
+        // shortcut: reads a few bytes on the caller's (main) thread per Roll; move rolling off-main if that ever
+        // shows in ANR or StrictMode reports.
         requireRoll(roll, dicePerRoll)
         // The Roll's place in Roll order: its dice read as a base-6 number, 11…1 first.
         val place = roll.fold(0L) { acc, die -> acc * DIE_FACES + (die - 1) }
