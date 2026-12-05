@@ -1,8 +1,10 @@
 package dev.adstro.diceware
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
@@ -38,7 +40,12 @@ fun createGenerator(
         )
     },
     secureRandomBytes(),
-    settingsByPath.getOrPut(settingsPath) { PreferenceDataStoreFactory.createWithPath { settingsPath.toPath() } },
+    settingsByPath.getOrPut(settingsPath) {
+        // A damaged settings file would otherwise fail every launch; only the settings go back to their defaults.
+        PreferenceDataStoreFactory.createWithPath(ReplaceFileCorruptionHandler { emptyPreferences() }) {
+            settingsPath.toPath()
+        }
+    },
     scope,
 )
 
