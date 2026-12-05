@@ -2,7 +2,9 @@ package dev.adstro.diceware
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -123,6 +125,26 @@ class GeneratorRecoveryTest {
         assertEquals(List(6) { "large11111" }.joinToString(" "), generator.ready().passphrase)
         assertEquals(EffWordList.LARGE, generator.options.value.wordList)
         assertEquals(3, generator.library.wordLists.value.size)
+    }
+
+    @Test
+    fun aSavedWordCountOutsideOneToTwentyIsClampedInTheNextSession() = runTest {
+        for ((saved, clamped) in listOf(50 to 20, 0 to 1)) {
+            val fileSystem = FakeFileSystem()
+            val writing = Job()
+            settingsIn(fileSystem, CoroutineScope(coroutineContext + writing)).edit {
+                it[intPreferencesKey("word_count")] = saved
+            }
+            writing.cancelAndJoin()
+
+            val session = Job()
+            val generator =
+                generator(ScriptedRandom(*ones(4 * clamped)), fileSystem, CoroutineScope(coroutineContext + session))
+
+            assertEquals(List(clamped) { "w1111" }.joinToString(" "), generator.ready().passphrase)
+            assertEquals(clamped, generator.options.value.wordCount)
+            session.cancelAndJoin()
+        }
     }
 
     @Test
