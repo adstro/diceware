@@ -22,6 +22,8 @@ import okio.Timeout
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 
 class WordListLibraryTest {
     private val fileSystem = FakeFileSystem()
@@ -447,6 +449,133 @@ class WordListLibraryTest {
         assertEquals(ImportState.Imported("birds"), library.importState.value)
         first.join()
         assertEquals(listOf("big", "birds"), library.wordLists.value.drop(3).map { it.name })
+    }
+
+    @Test
+    fun wordsWithLettersBeyondAsciiResolveWholeNowAndInTheNextSession() = runTest {
+        // Multi-byte UTF-8 Words, each followed by an ASCII one, so a Word's bytes and characters differ.
+        val words = listOf("café", "naïve", "日本", "😀")
+        val text = plain(4).lines().mapIndexed { i, w -> if (i < words.size) words[i] else w }.joinToString("\n")
+        val first = library()
+        first.importText("accents.txt", text)
+        val id = first.loaded().last().id
+
+        assertEquals(ImportState.Imported("accents"), first.importState.value)
+        for (library in listOf(first, library().also { it.loaded() })) {
+            val wordList = library.wordList(id) ?: error("not listed")
+            assertEquals(words, (1..4).map { wordList.resolve(listOf(1, 1, 1, it)) })
+            assertEquals("w4", wordList.resolve(listOf(1, 1, 1, 5)))
+            assertEquals("w1295", wordList.resolve(listOf(6, 6, 6, 6)))
+        }
+    }
+
+    @Test
+    fun aWordMayBeUpTo1024BytesLong() = runTest {
+        val longest = "a".repeat(1024)
+        val library = library()
+
+        library.importText("long.txt", plain(4).replace("\nw1\n", "\n$longest\n"))
+
+        assertEquals(ImportState.Imported("long"), library.importState.value)
+        assertEquals(longest, library.wordList(library.loaded().last().id)!!.resolve(listOf(1, 1, 1, 2)))
+        assertRejected(
+            ImportError.BadLine(2, LineProblem.LINE_TOO_LONG),
+            plain(4).replace("\nw1\n", "\n${longest}a\n"),
+        )
+    }
+
+    @Test
+    fun theNameIsTheFileNameWithoutItsFolderOrLastExtension() = runTest {
+        val library = library()
+        val names = mapOf(
+            "/storage/Download/birds.txt" to "birds",
+            "my.animal.words.txt" to "my.animal.words",
+            ".hidden" to ".hidden",
+            "README" to "README",
+            "x".repeat(150) + ".txt" to "x".repeat(100),
+        )
+
+        for ((i, fileName) in names.keys.withIndex()) {
+            library.importText(fileName, plain(4).replace("w", "v$i-"))
+        }
+
+        assertEquals(names.values.toList(), library.loaded().drop(3).map { it.name })
+    }
+
+    @Test
+    fun renamingAndDeletingChangeOnlyThatWordList() = runTest {
+        val library = library()
+        library.importText("animals.txt", plain(4))
+        library.importText("birds.txt", plain(4).replace("w", "b"))
+        library.importText("fish.txt", plain(4).replace("w", "f"))
+        val (animals, birds, fish) = library.loaded().drop(3).map { it.id as CustomWordListId }
+
+        library.rename(birds, "x".repeat(150))
+        library.delete(animals)
+        library.wordLists.first { it.size == 5 }
+
+        assertEquals(listOf("x".repeat(100), "fish"), library.wordLists.value.drop(3).map { it.name })
+        assertEquals("b0", library.wordList(birds)!!.resolve(listOf(1, 1, 1, 1)))
+        assertEquals("f0", library.wordList(fish)!!.resolve(listOf(1, 1, 1, 1)))
+        assertEquals(null, library.wordList(animals))
+    }
+
+    @Test
+    fun aRollWithADieOutsideOneToSixIsRejectedNotResolvedToAnotherWord() = runTest {
+        val library = library()
+        library.importText("animals.txt", plain(4))
+        val custom = library.wordList(library.loaded().last().id)!!
+
+        for (wordList in listOf(library.wordList(EffWordList.LARGE), custom)) {
+            for (roll in listOf(listOf(1, 1, 1, 7), listOf(0, 1, 1, 1), listOf(1, 1, 2, -1))) {
+                assertFailsWith<IllegalArgumentException> { wordList.resolve(roll) }
+            }
+        }
+    }
+
+    @Test
+    fun whatAnInterruptedImportOrUpdateCheckLeftIsClearedAtLaunch() = runTest {
+        val importing = "/lists/importing".toPath()
+        val effUpdate = "/lists/eff-update/LARGE".toPath()
+        for (dir in listOf(importing, effUpdate)) {
+            fileSystem.createDirectories(dir)
+            fileSystem.write(dir / "words") { writeUtf8("half a list") }
+        }
+
+        library().loaded()
+
+        assertEquals(emptyList(), fileSystem.list("/lists".toPath()))
+    }
+
+    @Test
+    fun dismissingWhileAnImportRunsKeepsShowingItsProgress() = runTest {
+        val library = library()
+        library.loaded()
+        val running = launch { library.importText("big.txt", plain(6)) }
+        library.importState.first { it is ImportState.Importing }
+
+        library.dismissImportResult()
+
+        assertIs<ImportState.Importing>(library.importState.value)
+        running.join()
+        assertEquals(ImportState.Imported("big"), library.importState.value)
+        library.dismissImportResult()
+        assertEquals(ImportState.Idle, library.importState.value)
+    }
+
+    @Test
+    fun aListTooBigToSortInMemoryIsStillPutInRollOrderAndCheckedForDuplicates() = runTest {
+        // 6⁶ = 46,656 Words: more than one sorted run on disk, so the runs must be merged in order.
+        val library = library()
+
+        library.importText("big.txt", diceware(6).lines().reversed().joinToString("\n"))
+
+        val wordList = library.wordList(library.loaded().last().id)!!
+        assertEquals("w0", wordList.resolve(List(6) { 1 }))
+        assertEquals("w7781", wordList.resolve(listOf(2, 1, 1, 1, 1, 6)))
+        assertEquals("w46655", wordList.resolve(List(6) { 6 }))
+        // Line 2's Word again on line 40,001, which lands in a later run.
+        assertRejected(ImportError.DuplicateWord(40001, "w1", 2), plain(6).replace("\nw40000\n", "\nw1\n"))
     }
 
     private suspend fun TestScope.assertRejected(expected: ImportError, text: String) {
