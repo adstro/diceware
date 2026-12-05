@@ -155,6 +155,26 @@ final class DicewareUITests: XCTestCase {
         XCTAssertFalse(words().contains { $0.hasPrefix("animal") })
     }
 
+    func testACustomWordListCanBeRenamedFromItsLongPressMenu() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Birds.txt")
+        try (0..<1296).map { "bird\($0)" }.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        launch(environment: ["DICEWARE_OPEN_FILE": file.path])
+        let imported = app.alerts["Imported Birds."]
+        XCTAssertTrue(imported.waitForExistence(timeout: timeout))
+        imported.buttons["OK"].tap()
+
+        row("Birds").press(forDuration: 1.5)
+        XCTAssertTrue(app.buttons["Rename"].waitForExistence(timeout: timeout))
+        app.buttons["Rename"].tap()
+        let name = app.alerts["Rename Word List"].textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: timeout))
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Birds".count) + "Owls")
+        app.alerts["Rename Word List"].buttons["Rename"].tap()
+        XCTAssertTrue(row("Owls").waitForExistence(timeout: timeout))
+        XCTAssertFalse(row("Birds").exists)
+    }
+
     func testEffWordListsOfferAnUpdateCheckAndNothingToRestore() {
         launch()
         openMenuItem("Word Lists")
@@ -182,6 +202,18 @@ final class DicewareUITests: XCTestCase {
     }
 
     // MARK: Persistence and accessibility
+
+    func testLandscapePutsTheOptionsBesideThePassphrase() {
+        launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+
+        let roll = app.buttons["Roll new passphrase"]
+        let wordList = picker("Word List")
+        XCTAssertTrue(roll.waitForExistence(timeout: timeout))
+        XCTAssertTrue(waitUntil { wordList.exists && wordList.frame.minX > roll.frame.maxX })
+        XCTAssertEqual(words().count, 6)
+    }
 
     func testSettingsSurviveARelaunch() {
         launch()
