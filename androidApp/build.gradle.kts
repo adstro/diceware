@@ -1,3 +1,4 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import java.util.Properties
 
 plugins {
@@ -63,6 +64,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // CI builds never ship, so their R8 mapping files would only clutter Crashlytics.
+            configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled = providers.environmentVariable("CI").orNull != "true"
+            }
         }
     }
     flavorDimensions += "channel"
