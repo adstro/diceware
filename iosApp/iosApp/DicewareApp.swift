@@ -6,10 +6,14 @@ import SwiftUI
 
 @main
 struct DicewareApp: App {
-    @State private var generator = DicewareApp.makeGenerator()
+    @State private var generator: Generator
     @State private var showingWordLists = false
 
     init() {
+        #if DEBUG
+        UITestHooks.resetIfAsked()
+        #endif
+        _generator = State(initialValue: Self.makeGenerator())
         // Collection follows the build configuration (Info.plist); the config file is copied in per configuration.
         // With collection off Firebase isn't started at all, because Analytics still registers an installation.
         if Bundle.main.object(forInfoDictionaryKey: "FirebaseCrashlyticsCollectionEnabled") as? String == "YES" {
@@ -23,11 +27,16 @@ struct DicewareApp: App {
             GeneratorView(generator: generator, showingWordLists: $showingWordLists)
                 .modifier(PrivacyCover())
                 // "Open in…" from another app: the system hands over a copy in the app's Inbox.
-                .onOpenURL { url in
-                    showingWordLists = true
-                    Task { await Self.importFile(at: url, into: generator.library) }
-                }
+                .onOpenURL(perform: open)
+                #if DEBUG
+                .task { if let url = UITestHooks.fileToOpen { open(url) } }
+                #endif
         }
+    }
+
+    private func open(_ url: URL) {
+        showingWordLists = true
+        Task { await Self.importFile(at: url, into: generator.library) }
     }
 
     /// Imports a file the user picked or opened in the app; the file is untrusted, so the core validates

@@ -145,14 +145,25 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware.tests
+  iosAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [iosAppUITests]
+    dependencies:
+      - target: iosApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware.uitests
 schemes:
   iosApp:
     build:
       targets:
         iosApp: all
         iosAppTests: [test]
+        iosAppUITests: [test]
     test:
-      targets: [iosAppTests]
+      targets: [iosAppTests, iosAppUITests]
   iosApp Beta:
     build:
       targets:

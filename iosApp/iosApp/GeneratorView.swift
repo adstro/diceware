@@ -177,6 +177,7 @@ struct PassphraseView: View {
                                     argument: Self.spelledOut(ready.passphrase)
                                 )
                             }
+                            .accessibilityIdentifier("passphrasePart")
                     }
                 }
             }
