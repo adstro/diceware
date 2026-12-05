@@ -141,9 +141,14 @@ class GeneratorRecoveryTest {
             val generator =
                 generator(ScriptedRandom(*ones(4 * clamped)), fileSystem, CoroutineScope(coroutineContext + session))
 
-            assertEquals(List(clamped) { "w1111" }.joinToString(" "), generator.ready().passphrase)
-            assertEquals(clamped, generator.options.value.wordCount)
-            session.cancelAndJoin()
+            // Each session's settings file must close, even on a failure, or the next test can't open its own.
+            try {
+                val passphrase = (generator.settled() as? GeneratorState.Ready)?.passphrase
+                assertEquals(List(clamped) { "w1111" }.joinToString(" "), passphrase)
+                assertEquals(clamped, generator.options.value.wordCount)
+            } finally {
+                session.cancelAndJoin()
+            }
         }
     }
 

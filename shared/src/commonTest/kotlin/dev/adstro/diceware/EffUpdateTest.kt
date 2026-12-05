@@ -288,8 +288,14 @@ class EffUpdateTest {
     @Test
     fun aFileOfExactly1MbIsDownloadedAndThenValidated() = runTest {
         val tooLongLine = EffUpdateError.Invalid(EffWordList.LARGE, ImportError.BadLine(1, LineProblem.LINE_TOO_LONG))
-        handler = { respond(ByteArray(MAX_DOWNLOAD_BYTES.toInt()) { 'a'.code.toByte() }, HttpStatusCode.OK) }
+        val exactly = headersOf(HttpHeaders.ContentLength, MAX_DOWNLOAD_BYTES.toString())
+        handler = { respond(ByteArray(MAX_DOWNLOAD_BYTES.toInt()) { 'a'.code.toByte() }, HttpStatusCode.OK, exactly) }
         assertFailsAndChangesNothing(tooLongLine)
+
+        // A Content-Length over the cap is refused before any of the body is read.
+        val over = headersOf(HttpHeaders.ContentLength, (MAX_DOWNLOAD_BYTES + 1).toString())
+        handler = { respond(ByteReadChannel("a"), HttpStatusCode.OK, over) }
+        assertFailsAndChangesNothing(EffUpdateError.TooLarge)
 
         handler = {
             respond(ByteReadChannel(ByteArray(MAX_DOWNLOAD_BYTES.toInt()) { 'a'.code.toByte() }), HttpStatusCode.OK)
