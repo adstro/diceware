@@ -3,6 +3,7 @@ package dev.adstro.diceware
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -10,6 +11,7 @@ import okio.Buffer
 import okio.FileSystem
 import okio.Source
 import okio.Timeout
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -25,23 +27,13 @@ class LargeWordListMemoryTest {
         try {
             val library = WordListLibrary({ emptyEffLists() }, FileSystem.SYSTEM, directory, scope)
             library.wordLists.first { it.isNotEmpty() }
-            val baseline = liveHeap()
-            var peak = 0L
-            // A GC at every progress step measures what the import keeps alive, not its garbage.
-            val sampler = launch(Dispatchers.Default) {
-                library.importState.collect {
-                    if (it is ImportState.Importing) peak = maxOf(peak, liveHeap() - baseline)
-                }
-            }
+            // The first run loads every class the import and this measurement use, with the coverage data Kover
+            // keeps for each. That one-time cost depends on what earlier tests in this JVM already ran, so it is
+            // kept out of the measured run. 6⁶ Words take more than one sorted run: the same code as 6⁷.
+            measureImport(library, Dispatchers.Default, "warm-up", WARM_UP_DICE)
 
-            val size = (0 until COUNT).sumOf { "w$it\n".length.toLong() }
-            library.import("huge.txt", size) { Lines(COUNT) }
-            sampler.cancel()
+            val (peak, retained) = measureImport(library, Dispatchers.Default, "huge", DICE_PER_ROLL)
 
-            assertEquals(ImportState.Imported("huge"), library.importState.value)
-            val wordList = assertNotNull(library.wordList(library.wordLists.value.last().id))
-            assertEquals("w${COUNT - 1}", wordList.resolve(List(DICE_PER_ROLL) { DIE_FACES }))
-            val retained = liveHeap() - baseline
             // The 279,936 Words as Strings alone would take well over 10 MB.
             assertTrue(peak < MAX_PEAK_HEAP_BYTES, "peak live heap grew by $peak bytes")
             assertTrue(retained < MAX_RETAINED_HEAP_BYTES, "the imported list keeps $retained bytes alive")
@@ -49,6 +41,33 @@ class LargeWordListMemoryTest {
             scope.cancel()
             FileSystem.SYSTEM.deleteRecursively(directory)
         }
+    }
+
+    /** Imports 6^[dice] Words, returning how far the live heap grew at its peak and how much it still holds after. */
+    private suspend fun CoroutineScope.measureImport(
+        library: WordListLibrary,
+        sampling: CoroutineContext,
+        name: String,
+        dice: Int,
+    ): Pair<Long, Long> {
+        val count = pow6(dice).toInt()
+        val baseline = liveHeap()
+        var peak = 0L
+        // A GC at every progress step measures what the import keeps alive, not its garbage.
+        val sampler = launch(sampling) {
+            library.importState.collect {
+                if (it is ImportState.Importing) peak = maxOf(peak, liveHeap() - baseline)
+            }
+        }
+
+        val size = (0 until count).sumOf { "w$it\n".length.toLong() }
+        library.import("$name.txt", size) { Lines(count) }
+        sampler.cancelAndJoin()
+
+        assertEquals(ImportState.Imported(name), library.importState.value)
+        val wordList = assertNotNull(library.wordList(library.wordLists.value.last().id))
+        assertEquals("w${count - 1}", wordList.resolve(List(dice) { DIE_FACES }))
+        return peak to liveHeap() - baseline
     }
 
     private fun liveHeap(): Long {
@@ -67,7 +86,7 @@ class LargeWordListMemoryTest {
 
     private companion object {
         const val DICE_PER_ROLL = 7
-        const val COUNT = 279_936 // 6⁷
+        const val WARM_UP_DICE = 6
         const val MAX_PEAK_HEAP_BYTES = 8_000_000
         const val MAX_RETAINED_HEAP_BYTES = 1_000_000
     }
