@@ -9,7 +9,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -220,6 +222,131 @@ class EffUpdateTest {
 
         handler = { respond("", HttpStatusCode.NotFound) }
         assertFailsAndChangesNothing(EffUpdateError.HttpStatus(404))
+    }
+
+    @Test
+    fun effOrgServingTheBundledWordsAgainDropsTheUpdatedCopy() = runTest {
+        served[EffWordList.LARGE] = bundledText(EffWordList.LARGE).replace("\tlarge1111\n", "\tkiwi\n")
+        val library = library()
+        library.checkForEffUpdates()
+        library.applyEffUpdate()
+        library.effUpdateState.first { it == EffUpdateState.Updated }
+        served[EffWordList.LARGE] = bundledText(EffWordList.LARGE)
+
+        library.checkForEffUpdates()
+        library.applyEffUpdate()
+        library.effUpdateState.first { it == EffUpdateState.Updated }
+
+        assertEquals("large1111", library.wordList(EffWordList.LARGE).resolve(listOf(1, 1, 1, 1)))
+        assertEquals(listOf(false, false, false), library.loaded().map { it.updated })
+        assertEquals(listOf(false, false, false), library().loaded().map { it.updated })
+    }
+
+    @Test
+    fun updatingOneListKeepsAnEarlierUpdateOfAnother() = runTest {
+        served[EffWordList.LARGE] = bundledText(EffWordList.LARGE).replace("\tlarge1111\n", "\tkiwi\n")
+        val library = library()
+        library.checkForEffUpdates()
+        library.applyEffUpdate()
+        library.effUpdateState.first { it == EffUpdateState.Updated }
+        served[EffWordList.SHORT_2] = bundledText(EffWordList.SHORT_2).replace("\tshort_21111\n", "\tlime\n")
+
+        library.checkForEffUpdates()
+        library.applyEffUpdate()
+        library.effUpdateState.first { it == EffUpdateState.Updated }
+
+        val next = library()
+        assertEquals(listOf(true, false, true), next.loaded().map { it.updated })
+        assertEquals("kiwi", next.wordList(EffWordList.LARGE).resolve(listOf(1, 1, 1, 1)))
+        assertEquals("lime", next.wordList(EffWordList.SHORT_2).resolve(listOf(1, 1, 1, 1)))
+    }
+
+    @Test
+    fun aSecondCheckOrADismissWhileCheckingIsIgnored() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val serve = handler
+        handler = { request ->
+            gate.await()
+            serve(this, request)
+        }
+        val library = library()
+        val first = launch { library.checkForEffUpdates() }
+        library.effUpdateState.first { it == EffUpdateState.Checking }
+
+        val second = launch { library.checkForEffUpdates() }
+        library.dismissEffUpdate()
+        testScheduler.runCurrent()
+
+        assertEquals(EffUpdateState.Checking, library.effUpdateState.value)
+        gate.complete(Unit)
+        first.join()
+        second.join()
+        assertEquals(EffUpdateState.UpToDate, library.effUpdateState.value)
+        assertEquals(EffWordList.entries.map { it.url }, requested)
+    }
+
+    @Test
+    fun aFileOfExactly1MbIsDownloadedAndThenValidated() = runTest {
+        val tooLongLine = EffUpdateError.Invalid(EffWordList.LARGE, ImportError.BadLine(1, LineProblem.LINE_TOO_LONG))
+        handler = { respond(ByteArray(MAX_DOWNLOAD_BYTES.toInt()) { 'a'.code.toByte() }, HttpStatusCode.OK) }
+        assertFailsAndChangesNothing(tooLongLine)
+
+        handler = {
+            respond(ByteReadChannel(ByteArray(MAX_DOWNLOAD_BYTES.toInt()) { 'a'.code.toByte() }), HttpStatusCode.OK)
+        }
+        assertFailsAndChangesNothing(tooLongLine)
+    }
+
+    @Test
+    fun fiveRedirectsAreFollowedButASixthIsRefused() = runTest {
+        var hops = 0
+        handler = { request ->
+            val path = request.url.encodedPath
+            val hop = Regex("^/hop(\\d+)/").find(path)?.groupValues?.get(1)?.toInt() ?: 0
+            if (hop < hops) {
+                val next = "/hop${hop + 1}/" + path.substringAfter("/files/").let { "files/$it" }
+                respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, next))
+            } else {
+                respond(served.getValue(EffWordList.entries.first { path.endsWith(it.fileName) }), HttpStatusCode.OK)
+            }
+        }
+
+        hops = 5
+        val library = library()
+        library.checkForEffUpdates()
+        assertEquals(EffUpdateState.UpToDate, library.effUpdateState.value)
+        hops = 6
+        assertFailsAndChangesNothing(EffUpdateError.Redirected)
+    }
+
+    @Test
+    fun anUpdateToMoreDicePerRollCountsEveryWordAddedAndRemovedAndShowsFiveOfEach() = runTest {
+        // Short #1 grows to 6⁵ Words: its first 6 Words go, the other 1,290 stay, and 6,486 new ones follow.
+        val kept = rolls(4).drop(6).map { "short_1$it" }
+        val words = kept + List(7776 - kept.size) { "new$it" }
+        served[EffWordList.SHORT_1] = rolls(5).zip(words).joinToString("\n") { (roll, word) -> "$roll\t$word" }
+        val library = library()
+
+        library.checkForEffUpdates()
+
+        assertEquals(
+            EffUpdateState.UpdateAvailable(
+                listOf(
+                    EffWordListChange(
+                        EffWordList.SHORT_1,
+                        6486,
+                        6,
+                        List(5) { "new$it" },
+                        listOf("short_11111", "short_11112", "short_11113", "short_11114", "short_11115"),
+                    ),
+                ),
+            ),
+            library.effUpdateState.value,
+        )
+        library.applyEffUpdate()
+        library.effUpdateState.first { it == EffUpdateState.Updated }
+        assertEquals(7776L, library.loaded()[1].wordCount)
+        assertEquals("new0", library.wordList(EffWordList.SHORT_1).resolve(listOf(1, 6, 6, 6, 1)))
     }
 
     private suspend fun TestScope.assertFailsAndChangesNothing(expected: EffUpdateError) {
