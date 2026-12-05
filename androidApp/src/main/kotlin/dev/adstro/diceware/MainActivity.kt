@@ -1,8 +1,10 @@
 package dev.adstro.diceware
 
+import android.app.AlarmManager
 import android.app.Application
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
@@ -10,6 +12,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.view.WindowManager
 import android.widget.Toast
@@ -221,16 +225,48 @@ class GeneratorViewModel @JvmOverloads constructor(
 
 const val WORD_LISTS_DIR = "wordlists"
 
-/** Copies [passphrase] marked sensitive, so Android 13+ hides it from the clipboard preview. */
+private const val CLIPBOARD_LIFETIME_MS = 60_000L
+
+// ClipDescription.EXTRA_IS_SENSITIVE is only declared from Android 13, but keyboards read the key on every version.
+private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+
+/**
+ * Copies [passphrase] marked sensitive, so Android 13+ hides it from the clipboard preview and keyboards keep it out
+ * of their history, then clears it after about 60 seconds unless something else was copied since.
+ */
 private fun Context.copySensitive(passphrase: String) {
     val clip = ClipData.newPlainText(getString(R.string.passphrase_clip_label), passphrase)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        clip.description.extras = android.os.PersistableBundle().apply {
-            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-        }
-    } else {
-        // Android 13+ confirms copies itself; older versions show nothing.
+    clip.description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
+    // Android 13+ confirms copies itself; older versions show nothing.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
     }
     getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+    // An alarm, not a timer in the app: Android freezes a backgrounded app, which is when the user pastes elsewhere.
+    // It is inexact (no exact-alarm permission), so it can fire somewhat after 60 seconds. A later copy replaces it.
+    val clear = PendingIntent.getBroadcast(
+        this,
+        0,
+        Intent(this, ClearClipboardReceiver::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+    getSystemService(AlarmManager::class.java)
+        .set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + CLIPBOARD_LIFETIME_MS, clear)
+}
+
+/** Clears a Passphrase this app copied. Not exported: only the app's own alarm reaches it. */
+class ClearClipboardReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        // Android 10+ hides the clipboard from an app in the background (null), so then it can't be checked and is
+        // cleared anyway: a later copy in another app is lost rather than the Passphrase left behind.
+        val clip = clipboard.primaryClip
+        if (clip == null || clip.description.label == context.getString(R.string.passphrase_clip_label)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                clipboard.clearPrimaryClip()
+            } else {
+                clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+            }
+        }
+    }
 }
