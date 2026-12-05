@@ -2,6 +2,7 @@
 import Foundation
 
 /// Launch options for the UI tests, compiled only into debug builds so Release never reads them.
+@MainActor
 enum UITestHooks {
     /// `-resetForUITests`: start with default settings and no Custom Word Lists.
     static func resetIfAsked() {
