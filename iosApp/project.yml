@@ -61,6 +61,8 @@ targets:
         FIREBASE_ANALYTICS_COLLECTION_ENABLED: $(FIREBASE_COLLECTION_ENABLED)
         FirebaseCrashlyticsCollectionEnabled: $(FIREBASE_COLLECTION_ENABLED)
         GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS: false
+        # Only exempt encryption: the system's secure random generator and HTTPS.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware
