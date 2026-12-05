@@ -118,7 +118,8 @@ internal suspend fun HttpClient.download(url: String): Buffer {
 /** Where [response] redirects from [current], refused unless it parses and stays on HTTPS and the same host. */
 private fun redirectTarget(current: Url, response: HttpResponse): Url {
     val location = response.headers[HttpHeaders.Location] ?: fail(EffUpdateError.Redirected)
-    val next = runCatching { URLBuilder(current).takeFrom(location).build() }.getOrNull()
+    // takeFrom would append the Location's query to the current one; a redirect's URL has only its own.
+    val next = runCatching { URLBuilder(current).apply { parameters.clear() }.takeFrom(location).build() }.getOrNull()
         ?: fail(EffUpdateError.Redirected)
     if (next.protocol != URLProtocol.HTTPS || next.host != current.host) fail(EffUpdateError.Redirected)
     return next

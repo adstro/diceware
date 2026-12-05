@@ -320,6 +320,30 @@ class EffUpdateTest {
     }
 
     @Test
+    fun aRedirectsQueryReplacesTheQueryOfTheUrlItCameFrom() = runTest {
+        // RFC 3986 §5.2.2: a relative reference with a query keeps the path and takes its own query.
+        handler = { request ->
+            when (request.url.encodedQuery) {
+                "" -> respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "?v=1"))
+
+                "v=1" -> respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "?v=2"))
+
+                "v=2" -> respond(
+                    served.getValue(EffWordList.entries.first { request.url.encodedPath.endsWith(it.fileName) }),
+                    HttpStatusCode.OK,
+                )
+
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+        val library = library()
+
+        library.checkForEffUpdates()
+
+        assertEquals(EffUpdateState.UpToDate, library.effUpdateState.value)
+    }
+
+    @Test
     fun anUpdateToMoreDicePerRollCountsEveryWordAddedAndRemovedAndShowsFiveOfEach() = runTest {
         // Short #1 grows to 6⁵ Words: its first 6 Words go, the other 1,290 stay, and 6,486 new ones follow.
         val kept = rolls(4).drop(6).map { "short_1$it" }
