@@ -37,10 +37,11 @@ struct DiceEntryView: View {
                 )
                     .font(.system(.title, design: .monospaced))
                     .accessibilityLabel("Dice entered: \(entry.roll.map { "\($0)" }.joined(separator: ", "))")
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(72)), count: 3), spacing: 8) {
+                // Columns share the width, so the buttons grow with the text instead of overlapping.
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     ForEach(1...6, id: \.self) { face in
                         Button { generator.enterDie(face: Int32(face)) } label: {
-                            Text("\(face)").font(.title).frame(minWidth: 64, minHeight: 64)
+                            Text("\(face)").font(.title).frame(maxWidth: .infinity, minHeight: 64)
                         }
                         .buttonStyle(.bordered)
                         .accessibilityLabel(Self.label(face: face))
