@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import okio.IOException
 
 sealed interface GeneratorState {
     /** Saved settings are still being read; nothing is rolled until they are known. */
@@ -135,7 +136,13 @@ class Generator(
         }
         mutableOptions.value = options
         regenerate()
-        scope.launch { settings.edit { options.writeTo(it) } }
+        scope.launch {
+            try {
+                settings.edit { options.writeTo(it) }
+            } catch (e: IOException) {
+                // Most likely out of storage space: the setting still applies, it just isn't remembered.
+            }
+        }
     }
 
     private fun roll(options: PassphraseOptions): GeneratorState = try {
