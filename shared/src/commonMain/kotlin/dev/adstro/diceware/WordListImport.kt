@@ -340,6 +340,7 @@ internal class DiskWordList(override val dicePerRoll: Int, fileSystem: FileSyste
 
     // shortcut: reads a few bytes on the caller's (main) thread per Roll; move rolling off-main if that ever
     // shows in ANR or StrictMode reports.
+
     /** Throws [WordListDamaged] if the files changed or can't be read since they were checked at launch. */
     override fun resolve(roll: List<Int>): String {
         requireRoll(roll, dicePerRoll)
