@@ -61,9 +61,7 @@ android {
         }
         release {
             manifestPlaceholders["firebaseCollection"] = "true"
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            optimization { enable = true }
             // CI builds never ship, so their R8 mapping files would only clutter Crashlytics.
             configure<CrashlyticsExtension> {
                 mappingFileUploadEnabled = providers.environmentVariable("CI").orNull != "true"
