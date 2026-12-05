@@ -73,7 +73,9 @@ class MainActivity : ComponentActivity() {
      * content:// URI is read, as a stream, and the file goes through the core's full validation.
      */
     private fun importFrom(intent: Intent?) {
-        val uri = when (intent?.action) {
+        // Recents relaunches a task with the intent that started it; that file was already imported.
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val uri = when (intent.action) {
             Intent.ACTION_VIEW -> intent.data
 
             // A malformed extra from another app must not crash us.
@@ -194,11 +196,12 @@ class GeneratorViewModel @JvmOverloads constructor(
 
     /**
      * Imports the document at [uri] as a Custom Word List; false if it was refused unread. Only content://
-     * URIs are read: a file:// URI from another app could point at this app's own private files.
+     * URIs of other apps are read: a file:// URI, or one of this app's own providers, could reach its private files.
      */
     fun import(uri: Uri): Boolean {
+        val app = getApplication<Application>()
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
-        val resolver = getApplication<Application>().contentResolver
+        val resolver = app.contentResolver
         viewModelScope.launch {
             val (name, size) = withContext(ioContext) { nameAndSize(resolver, uri) }
             generator.library.import(name, size) {
