@@ -131,7 +131,8 @@ def main():
     save_png(light, IOS_ICON / "AppIcon.png")
     save_png(render(svg("", DARK_DIE), 1024), IOS_ICON / "AppIcon-Dark.png")
     save_png(render(svg("", DIE), 1024).convert("LA"), IOS_ICON / "AppIcon-Tinted.png")
-    save_png(light.resize((512, 512), Image.LANCZOS), PLAY_ICON)
+    # Google Play requires a 32-bit PNG.
+    save_png(light.resize((512, 512), Image.LANCZOS).convert("RGBA"), PLAY_ICON)
 
     contents = {
         "images": [
