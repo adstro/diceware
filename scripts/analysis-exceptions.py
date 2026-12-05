@@ -129,7 +129,7 @@ REQUIRED_GATES = [
 
 
 # Coverage may not fall below these line-coverage minimums; raise them here as coverage grows.
-MIN_COVERAGE = {"shared/build.gradle.kts": 94, "androidApp/build.gradle.kts": 89}
+MIN_COVERAGE = {"shared/build.gradle.kts": 98, "androidApp/build.gradle.kts": 89}
 
 
 def coverage_gates():

@@ -15,7 +15,7 @@ detekt {
 }
 
 // Line coverage of the shared code from the JVM (Android host) tests may not drop below today's level.
-kover { reports { variant("android") { verify { rule { minBound(94) } } } } }
+kover { reports { variant("android") { verify { rule { minBound(98) } } } } }
 
 dependencies {
     detektPlugins(libs.compose.rules.detekt)
