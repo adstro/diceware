@@ -1,7 +1,10 @@
 package dev.adstro.diceware
 
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.os.Build
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
@@ -30,7 +33,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
+import org.robolectric.shadows.ShadowToast
+import java.time.Duration
 
 @RunWith(AndroidJUnit4::class)
 class GeneratorScreenTest {
@@ -205,6 +212,46 @@ class GeneratorScreenTest {
         val clip = rule.activity.getSystemService(ClipboardManager::class.java).primaryClip!!
         assertEquals(shown, clip.getItemAt(0).text.toString())
         assertTrue(clip.description.extras!!.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.O])
+    fun beforeAndroid13CopyIsStillMarkedSensitiveForKeyboardsAndConfirmedByAToast() {
+        val shown = shownPassphrase()
+
+        rule.onNodeWithText(rule.activity.getString(R.string.copy)).performClick()
+
+        val clip = rule.activity.getSystemService(ClipboardManager::class.java).primaryClip!!
+        assertEquals(shown, clip.getItemAt(0).text.toString())
+        assertTrue(clip.description.extras!!.getBoolean("android.content.extra.IS_SENSITIVE"))
+        assertEquals(rule.activity.getString(R.string.copied), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun theCopiedPassphraseIsClearedFromTheClipboardAfter60Seconds() {
+        ShadowAlarmManager.setAutoSchedule(true)
+        val shown = shownPassphrase()
+        val clipboard = rule.activity.getSystemService(ClipboardManager::class.java)
+
+        rule.onNodeWithText(rule.activity.getString(R.string.copy)).performClick()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(59))
+        assertEquals(shown, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+
+        assertNotEquals(shown, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+    }
+
+    @Test
+    fun somethingCopiedAfterThePassphraseIsLeftOnTheClipboard() {
+        ShadowAlarmManager.setAutoSchedule(true)
+        shownPassphrase()
+        val clipboard = rule.activity.getSystemService(ClipboardManager::class.java)
+
+        rule.onNodeWithText(rule.activity.getString(R.string.copy)).performClick()
+        clipboard.setPrimaryClip(ClipData.newPlainText("note", "a note"))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(60))
+
+        assertEquals("a note", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
     }
 
     @Test
