@@ -86,7 +86,7 @@ class Generator(
             val saved = settings.data.first().toOptions()
             mutableOptions.value =
                 if (library.wordList(saved.wordList) == null) saved.copy(wordList = EffWordList.LARGE) else saved
-            regenerate()
+            reroll()
             // A deleted Selected Word List falls back to EFF Large.
             library.wordLists.collect { lists ->
                 if (lists.none { it.id == options.value.wordList }) change(OptionChange.SetWordList(EffWordList.LARGE))
@@ -94,8 +94,15 @@ class Generator(
         }
     }
 
+    // Until loaded there is no Word List to roll against, so every action below is ignored while Loading.
+    private val isLoading get() = state.value == GeneratorState.Loading
+
     /** Random mode: a fresh Passphrase. Dice Mode: start the dice entry over. */
     fun regenerate() {
+        if (!isLoading) reroll()
+    }
+
+    private fun reroll() {
         val options = options.value
         enteredDice.clear()
         if (options.mode == Mode.DICE) {
@@ -112,7 +119,7 @@ class Generator(
 
     /** Dice Mode: adds one die face (1–6) to the current Roll; ignored once every Roll is entered. */
     fun enterDie(face: Int) {
-        if (face !in 1..DIE_FACES || diceEntry.value.step == DiceStep.DONE) return
+        if (isLoading || face !in 1..DIE_FACES || diceEntry.value.step == DiceStep.DONE) return
         enteredDice += face
         showEntered()
     }
@@ -123,6 +130,7 @@ class Generator(
     }
 
     fun change(option: OptionChange) {
+        if (isLoading) return
         val options = with(options.value) {
             when (option) {
                 is OptionChange.SetMode -> copy(mode = option.mode)
