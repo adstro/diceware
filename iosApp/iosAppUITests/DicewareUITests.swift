@@ -80,11 +80,11 @@ final class DicewareUITests: XCTestCase {
         app.buttons["Copy"].tap()
 
         XCTAssertTrue(text("Copied. Clears from the clipboard in 60 seconds.").waitForExistence(timeout: timeout))
-        // Reading another app's copy blocks on the system's paste prompt, so read off the main thread and allow it.
+        // Reading another app's copy can block on the system's paste prompt, so read off the main thread and allow
+        // it when it shows; some simulators (GitHub's runner) never show it.
         let pasted = Task.detached { UIPasteboard.general.string }
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Paste"]
-        XCTAssertTrue(allow.waitForExistence(timeout: timeout))
-        allow.tap()
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
         let clipboard = await pasted.value
         XCTAssertEqual(clipboard, words().joined(separator: "-"))
     }
