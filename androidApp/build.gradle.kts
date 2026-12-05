@@ -45,7 +45,12 @@ android {
     }
     buildTypes {
         debug { manifestPlaceholders["firebaseCollection"] = debugCollection.toString() }
-        release { manifestPlaceholders["firebaseCollection"] = "true" }
+        release {
+            manifestPlaceholders["firebaseCollection"] = "true"
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
     }
     flavorDimensions += "channel"
     productFlavors {
