@@ -88,12 +88,14 @@ targets:
           MARKETING_VERSION: $(DICEWARE_VERSION)-SNAPSHOT
           PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware.beta
           INFOPLIST_KEY_CFBundleDisplayName: Diceware Beta
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon-Beta
           FIREBASE_PROJECT: Beta
           KOTLIN_FRAMEWORK_BUILD_TYPE: debug
         BetaRelease:
           MARKETING_VERSION: $(DICEWARE_VERSION)
           PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware.beta
           INFOPLIST_KEY_CFBundleDisplayName: Diceware Beta
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon-Beta
           FIREBASE_PROJECT: Beta
           KOTLIN_FRAMEWORK_BUILD_TYPE: release
     dependencies:

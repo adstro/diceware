@@ -35,7 +35,7 @@ Release builds send Crashlytics reports and Analytics statistics; debug builds (
 
 ## App icon
 
-`scripts/generate-app-icons.py` generates every app icon: the Android adaptive icon (`ic_launcher_foreground.xml`, `ic_launcher_background.xml`, monochrome reusing the foreground), the iOS `AppIcon.appiconset` (light, dark and tinted) and `design/play-store-icon-512.png`. Never hand-edit those files; change the script and rerun it from the repo root with `uvx --with resvg-py==0.5.0 --with pillow==13.0.0 python scripts/generate-app-icons.py`.
+`scripts/generate-app-icons.py` generates every app icon, for prod (a white die) and beta (a red die with black pips): the Android adaptive icon layers (`ic_launcher_background.xml` and `ic_launcher_monochrome.xml` in `main`, `ic_launcher_foreground.xml` in `main` and `beta`), the iOS `AppIcon` and `AppIcon-Beta` icon sets (light, dark and tinted) and the two Play Store icons in `design/`. Never hand-edit those files; change the script and rerun it from the repo root with `uvx --with resvg-py==0.5.0 --with pillow==13.0.0 python scripts/generate-app-icons.py`.
 
 ## Android work
 

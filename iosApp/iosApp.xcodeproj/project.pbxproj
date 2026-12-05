@@ -497,7 +497,7 @@
 		8A1AA2347067B31DE814B2D3 /* BetaRelease */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Beta";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = "$(DICEWARE_BUILD)";
 				FIREBASE_PROJECT = Beta;
@@ -573,7 +573,7 @@
 		94434720667863A8E217D57E /* BetaDebug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Beta";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = "$(DICEWARE_BUILD)";
 				FIREBASE_PROJECT = Beta;
