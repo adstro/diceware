@@ -1,3 +1,4 @@
+#include "../../version.properties"
 // Debug builds collect no crash reports or analytics, so developers don't skew the data.
 FIREBASE_COLLECTION_ENABLED = NO
 // To collect from a local debug build (DebugView, readable crash reports), create the git-ignored

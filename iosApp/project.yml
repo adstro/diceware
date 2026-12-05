@@ -64,9 +64,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware
-        # Keep in step with versionName and versionCode in androidApp/build.gradle.kts.
-        MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "1"
+        # DICEWARE_VERSION and DICEWARE_BUILD come from version.properties, which Firebase/*.xcconfig include.
+        CURRENT_PROJECT_VERSION: $(DICEWARE_BUILD)
         INFOPLIST_KEY_CFBundleDisplayName: Diceware
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -77,14 +76,21 @@ targets:
         # Firebase's static libraries register Analytics through Objective-C classes the linker drops without this.
         OTHER_LDFLAGS: "$(inherited) -ObjC"
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
-      # A separate bundle ID so beta installs beside prod and its crash reports stay apart.
       configs:
+        # A debug build carries the version it leads up to, so it is never mistaken for a shipped one.
+        Debug:
+          MARKETING_VERSION: $(DICEWARE_VERSION)-SNAPSHOT
+        Release:
+          MARKETING_VERSION: $(DICEWARE_VERSION)
+        # A separate bundle ID so beta installs beside prod and its crash reports stay apart.
         BetaDebug:
+          MARKETING_VERSION: $(DICEWARE_VERSION)-SNAPSHOT
           PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware.beta
           INFOPLIST_KEY_CFBundleDisplayName: Diceware Beta
           FIREBASE_PROJECT: Beta
           KOTLIN_FRAMEWORK_BUILD_TYPE: debug
         BetaRelease:
+          MARKETING_VERSION: $(DICEWARE_VERSION)
           PRODUCT_BUNDLE_IDENTIFIER: dev.adstro.diceware.beta
           INFOPLIST_KEY_CFBundleDisplayName: Diceware Beta
           FIREBASE_PROJECT: Beta

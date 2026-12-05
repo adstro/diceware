@@ -1,1 +1,2 @@
+#include "../../version.properties"
 FIREBASE_COLLECTION_ENABLED = YES

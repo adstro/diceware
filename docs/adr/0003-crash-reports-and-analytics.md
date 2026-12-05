@@ -18,4 +18,4 @@ Crashlytics uploads exception messages verbatim, and the Words, Rolls, dice entr
 
 - CI and every build need the real config files committed (`google-services.json` per flavor, `GoogleService-Info.plist` per project), or the Android Gradle plugin and the iOS copy step fail.
 - The iOS dSYM upload script runs whenever collection is on: always in release configurations, and in a debug build only with the local override, which also makes the dSYM. Without it that build's reports could not be symbolicated.
-- The app version (Android `versionName`/`versionCode`, iOS `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`) is set in both places and appears in every report.
+- The app version appears in every report. Both apps take it from `version.properties`, and debug builds add `-SNAPSHOT`, so a report from a developer build never passes for a shipped one.

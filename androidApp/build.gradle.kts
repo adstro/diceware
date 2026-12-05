@@ -22,6 +22,15 @@ val debugCollection = (
         }
     ) == "true"
 
+// The next release's version and its store build number, shared with iOS (its xcconfigs include the file).
+val versionFile = rootProject.file("version.properties")
+val versionProperties = versionFile.reader().use { Properties().apply { load(it) } }
+val appVersion = versionProperties.getProperty("DICEWARE_VERSION")
+    ?.takeIf { Regex("""\d+\.\d+\.\d+""").matches(it) }
+    ?: throw GradleException("$versionFile: DICEWARE_VERSION must be MAJOR.MINOR.PATCH, like 0.1.0")
+val appBuild = versionProperties.getProperty("DICEWARE_BUILD")?.toIntOrNull()?.takeIf { it > 0 }
+    ?: throw GradleException("$versionFile: DICEWARE_BUILD must be a positive integer")
+
 detekt {
     config.setFrom(rootProject.file("config/detekt.yml"))
     buildUponDefaultConfig = true
@@ -40,11 +49,15 @@ android {
         applicationId = "dev.adstro.diceware"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = appBuild
+        versionName = appVersion
     }
     buildTypes {
-        debug { manifestPlaceholders["firebaseCollection"] = debugCollection.toString() }
+        debug {
+            manifestPlaceholders["firebaseCollection"] = debugCollection.toString()
+            // A debug build carries the version it leads up to, so it is never mistaken for a shipped one.
+            versionNameSuffix = "-SNAPSHOT"
+        }
         release {
             manifestPlaceholders["firebaseCollection"] = "true"
             isMinifyEnabled = true
