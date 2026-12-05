@@ -1,11 +1,16 @@
 package dev.adstro.diceware
 
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
+import okio.FileHandle
+import okio.FileMetadata
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
@@ -340,18 +345,131 @@ class WordListLibraryTest {
         assertEquals("w117780", wordList.resolve(listOf(3, 4, 1, 6, 2, 5, 1)))
     }
 
+    @Test
+    fun aCustomWordListWithATruncatedWordsFileDropsOutAtTheNextLaunch() = runTest {
+        val first = library()
+        first.importText("animals.txt", plain(4))
+        val id = first.loaded().last().id as CustomWordListId
+        val words = "/lists/${id.sha256}.words".toPath()
+        val half = fileSystem.read(words) { readByteString() }.let { it.substring(0, it.size / 2) }
+        fileSystem.allowDeletingOpenFiles = true
+        fileSystem.allowReadsWhileWriting = true
+        fileSystem.write(words) { write(half) }
+
+        val second = library()
+
+        assertEquals(3, second.loaded().size)
+        assertEquals(null, second.wordList(id))
+        // Gone for good, so the same list can be imported again.
+        second.importText("animals.txt", plain(4))
+        assertEquals(ImportState.Imported("animals"), second.importState.value)
+    }
+
+    @Test
+    fun storageThatFailsAtLaunchLeavesTheEffWordListsAndLosesNoSavedList() = runTest {
+        library().importText("animals.txt", plain(4))
+        fileSystem.allowDeletingOpenFiles = true
+        val failing = object : ForwardingFileSystem(fileSystem) {
+            var failing = true
+
+            override fun metadataOrNull(path: Path): FileMetadata? {
+                if (failing) throw IOException("Input/output error")
+                return super.metadataOrNull(path)
+            }
+        }
+        val crashes = mutableListOf<Throwable>()
+        val library = library(failing, crashRecording(crashes))
+
+        assertEquals(EffWordList.entries.toList(), library.loaded().map { it.id })
+        failing.failing = false
+        library.importText("birds.txt", diceware(4))
+        assertEquals(ImportState.Failed(ImportError.StorageFailed), library.importState.value)
+        assertEquals(emptyList(), crashes)
+        assertEquals("animals", library().loaded().last().name)
+    }
+
+    @Test
+    fun aFileWhoseSizeCanNotBeReadEndsInAnImportError() = runTest {
+        val unreadable = object : ForwardingFileSystem(fileSystem) {
+            override fun metadataOrNull(path: Path): FileMetadata? {
+                if (path.name == "inbox.txt") throw IOException("Operation not permitted")
+                return super.metadataOrNull(path)
+            }
+
+            override fun source(file: Path): Source {
+                if (file.name == "inbox.txt") throw IOException("Operation not permitted")
+                return super.source(file)
+            }
+        }
+        val library = library(unreadable)
+
+        library.importFile("/inbox.txt", "inbox.txt")
+
+        assertEquals(ImportState.Failed(ImportError.Unreadable), library.importState.value)
+    }
+
+    @Test
+    fun deletingWithAFullDiskWhenTheListCanNotBeReopenedReportsStorageFailed() = runTest {
+        val disk = object : ForwardingFileSystem(fileSystem) {
+            var failing = false
+
+            override fun atomicMove(source: Path, target: Path) {
+                if (failing) throw IOException("No space left on device")
+                super.atomicMove(source, target)
+            }
+
+            override fun openReadOnly(file: Path): FileHandle {
+                if (failing) throw IOException("Too many open files")
+                return super.openReadOnly(file)
+            }
+        }
+        val crashes = mutableListOf<Throwable>()
+        val library = library(disk, crashRecording(crashes))
+        library.importText("animals.txt", plain(4))
+        val id = library.loaded().last().id as CustomWordListId
+        disk.failing = true
+
+        library.delete(id)
+        library.changeState.first { it != ChangeState.Idle }
+
+        assertEquals(ChangeState.StorageFailed, library.changeState.value)
+        assertEquals(emptyList(), crashes)
+    }
+
+    @Test
+    fun anImportStartedWhileAnotherRunsIsImportedAfterIt() = runTest {
+        val library = library()
+        library.loaded()
+
+        val first = launch { library.importText("big.txt", plain(6)) }
+        library.importState.first { it is ImportState.Importing }
+        library.importText("birds.txt", diceware(4))
+
+        assertEquals(ImportState.Imported("birds"), library.importState.value)
+        first.join()
+        assertEquals(listOf("big", "birds"), library.wordLists.value.drop(3).map { it.name })
+    }
+
     private suspend fun TestScope.assertRejected(expected: ImportError, text: String) {
         val library = library()
         library.importText("list.txt", text)
         assertEquals(ImportState.Failed(expected), library.importState.value)
     }
 
-    private fun TestScope.library(fileSystem: FileSystem = this@WordListLibraryTest.fileSystem) = WordListLibrary(
+    private fun TestScope.library(
+        fileSystem: FileSystem = this@WordListLibraryTest.fileSystem,
+        scope: CoroutineScope = backgroundScope,
+    ) = WordListLibrary(
         { EffWordList.entries.associateWith { WordList.parse(effText(it)) } },
         fileSystem,
         "/lists".toPath(),
-        backgroundScope,
+        scope,
         StandardTestDispatcher(testScheduler),
+    )
+
+    /** A scope like the app's, where a failure nobody catches would crash the app; here it lands in [crashes]. */
+    private fun TestScope.crashRecording(crashes: MutableList<Throwable>) = CoroutineScope(
+        backgroundScope.coroutineContext + SupervisorJob() + CoroutineExceptionHandler { _, e -> crashes += e },
     )
 
     private fun effText(list: EffWordList) = rolls(4).joinToString("\n") { "$it\t${list.name}$it" }

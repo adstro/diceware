@@ -5,17 +5,24 @@ import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
+import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okio.Buffer
+import okio.FileSystem
+import okio.IOException
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -639,6 +646,121 @@ class GeneratorTest {
         assertEquals(EffWordList.LARGE, generator.options.value.wordList)
     }
 
+    @Test
+    fun aDamagedSettingsFileIsReplacedWithTheDefaults() = runTest {
+        val directory = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "diceware-settings-${Random.nextLong().toULong()}"
+        FileSystem.SYSTEM.createDirectories(directory)
+        val settingsPath = directory / "settings.preferences_pb"
+        FileSystem.SYSTEM.write(settingsPath) { writeUtf8("not a preferences file") }
+        try {
+            val generator = createGenerator(
+                { allRolls(4).joinToString("\n") { roll -> "$roll\tw$roll" } },
+                settingsPath.toString(),
+                (directory / "lists").toString(),
+                backgroundScope,
+            )
+
+            assertEquals(6, generator.ready().words.size)
+            assertEquals(PassphraseOptions(), generator.options.value)
+        } finally {
+            FileSystem.SYSTEM.deleteRecursively(directory)
+        }
+    }
+
+    @Test
+    fun aSettingThatCanNotBeSavedStillApplies() = runTest {
+        val fullDisk = object : DataStore<Preferences> {
+            override val data = flowOf(emptyPreferences())
+
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+                throw IOException("No space left on device")
+        }
+        // On the app's main scope an uncaught failure crashes the app.
+        val crashes = mutableListOf<Throwable>()
+        val session = SupervisorJob()
+        val scope = CoroutineScope(
+            backgroundScope.coroutineContext + session + CoroutineExceptionHandler { _, e -> crashes += e },
+        )
+        val generator = Generator(
+            WordListLibrary(
+                { EffWordList.entries.associateWith { rollNamedList } },
+                FakeFileSystem(),
+                "/lists".toPath(),
+                scope,
+                StandardTestDispatcher(testScheduler),
+            ),
+            ScriptedRandom(*ones(24 + 12)),
+            fullDisk,
+            scope,
+        )
+        generator.ready()
+
+        generator.change(OptionChange.SetWordCount(3))
+        testScheduler.runCurrent()
+
+        assertEquals(emptyList(), crashes)
+        assertEquals("w1111 w1111 w1111", generator.ready().passphrase)
+        assertEquals(3, generator.options.value.wordCount)
+        session.cancel()
+    }
+
+    @Test
+    fun aSelectedCustomWordListWithATruncatedFileFallsBackToEffLargeInTheNextSession() = runTest {
+        val fileSystem = FakeFileSystem()
+        fileSystem.allowDeletingOpenFiles = true
+        fileSystem.allowReadsWhileWriting = true
+        val firstSession = Job()
+        val first = generator(
+            ScriptedRandom(*ones(30 + 24)),
+            fileSystem,
+            CoroutineScope(coroutineContext + firstSession),
+            effShaped,
+        )
+        first.ready()
+        val id = first.importCustom(4, "custom")
+        first.change(OptionChange.SetWordList(id))
+        testScheduler.advanceUntilIdle()
+        firstSession.cancelAndJoin()
+        val offsets = "/lists".toPath() / "${id.sha256}.offsets"
+        val half = fileSystem.read(offsets) { readByteString() }.let { it.substring(0, it.size / 2) }
+        fileSystem.write(offsets) { write(half) }
+
+        val second = generator(ScriptedRandom(*diceBytes(*IntArray(30) { 6 })), fileSystem, wordLists = effShaped)
+
+        assertEquals(List(6) { "large66666" }.joinToString(" "), second.ready().passphrase)
+        assertEquals(EffWordList.LARGE, second.options.value.wordList)
+        assertEquals(3, second.library.wordLists.value.size)
+    }
+
+    @Test
+    fun aSelectedCustomWordListThatCanNoLongerBeReadFallsBackToEffLarge() = runTest {
+        val fileSystem = BreakableReads(FakeFileSystem())
+        val generator = generator(ScriptedRandom(*ones(30 + 24 + 4 + 30 + 30)), fileSystem, wordLists = effShaped)
+        generator.ready()
+        val id = generator.importCustom(4, "custom")
+        generator.change(OptionChange.SetWordList(id))
+        fileSystem.broken = true
+
+        generator.regenerate()
+        testScheduler.runCurrent()
+
+        assertEquals(List(6) { "large11111" }.joinToString(" "), generator.ready().passphrase)
+        assertEquals(EffWordList.LARGE, generator.options.value.wordList)
+        assertEquals(3, generator.library.wordLists.value.size)
+    }
+
+    @Test
+    fun inputBeforeTheWordListsHaveLoadedIsIgnored() = runTest {
+        val generator = generator(ScriptedRandom(*ones(24)))
+
+        generator.enterDie(1)
+        generator.regenerate()
+        generator.change(OptionChange.SetWordCount(3))
+
+        assertEquals(List(6) { "w1111" }.joinToString(" "), generator.ready().passphrase)
+        assertEquals(PassphraseOptions(), generator.options.value)
+    }
+
     /** Imports a Diceware-format Custom Word List whose Words name their Roll, e.g. `custom11111`. */
     private suspend fun Generator.importCustom(dice: Int, prefix: String): CustomWordListId {
         val text = allRolls(dice).joinToString("\n") { "$it\t$prefix$it" }
@@ -678,7 +800,7 @@ class GeneratorTest {
 
     private fun TestScope.generator(
         random: RandomBytes,
-        fileSystem: FakeFileSystem = FakeFileSystem(),
+        fileSystem: FileSystem = FakeFileSystem(),
         scope: CoroutineScope = backgroundScope,
         wordLists: Map<EffWordList, WordList> = EffWordList.entries.associateWith { rollNamedList },
     ) = Generator(
@@ -689,7 +811,7 @@ class GeneratorTest {
     )
 
     /** DataStore Preferences over an in-memory file system, so "sessions" can share it. */
-    private fun settingsIn(fileSystem: FakeFileSystem, scope: CoroutineScope): DataStore<Preferences> =
+    private fun settingsIn(fileSystem: FileSystem, scope: CoroutineScope): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(
             storage = OkioStorage(fileSystem, PreferencesSerializer) { "/settings.preferences_pb".toPath() },
             scope = scope,
