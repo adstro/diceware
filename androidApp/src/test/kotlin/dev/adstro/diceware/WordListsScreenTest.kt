@@ -1,5 +1,6 @@
 package dev.adstro.diceware
 
+import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class WordListsScreenTest {
@@ -77,6 +79,18 @@ class WordListsScreenTest {
         rule.onNodeWithText(string(R.string.word_list_eff_short_2)).assertIsDisplayed()
         rule.onNodeWithText("7,776 Words · 12.9 bits per Word").assertIsDisplayed()
         assertEquals(2, rule.onAllNodesWithText("1,296 Words · 10.3 bits per Word").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun importOpensTheSystemFilePickerForTextFiles() {
+        shownPassphrase()
+        openWordLists()
+
+        rule.onNodeWithText(string(R.string.import_word_list)).performClick()
+
+        val picker = shadowOf(rule.activity).nextStartedActivityForResult.intent
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.action)
+        assertEquals(listOf("text/*"), picker.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toList())
     }
 
     @Test

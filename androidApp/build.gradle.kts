@@ -90,7 +90,7 @@ android {
 }
 
 // Line coverage of the app from its unit tests may not drop below today's level.
-kover { reports { variant("prodDebug") { verify { rule { minBound(89) } } } } }
+kover { reports { variant("prodDebug") { verify { rule { minBound(91) } } } } }
 
 kotlin {
     jvmToolchain(21)
