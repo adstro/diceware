@@ -4,8 +4,15 @@ import UniformTypeIdentifiers
 
 /// Copies a Passphrase so it never syncs over Universal Clipboard and is gone a minute later.
 enum PassphraseClipboard {
+    static let lifetime: TimeInterval = 60
+
+    /// Shown and announced to VoiceOver after a copy.
+    static var confirmation: String {
+        String(localized: "Copied. Clears from the clipboard in \(Int(lifetime)) seconds.")
+    }
+
     static func options(now: Date = .now) -> [UIPasteboard.OptionsKey: Any] {
-        [.localOnly: true, .expirationDate: now.addingTimeInterval(60)]
+        [.localOnly: true, .expirationDate: now.addingTimeInterval(lifetime)]
     }
 
     static func copy(_ passphrase: String, to pasteboard: UIPasteboard = .general, now: Date = .now) {

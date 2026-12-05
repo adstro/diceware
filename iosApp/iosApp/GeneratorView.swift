@@ -10,6 +10,7 @@ struct GeneratorView: View {
     @Binding var showingWordLists: Bool
     @State private var showingAbout = false
     @State private var showingDiceEntry = false
+    @State private var copyConfirmation: UUID?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -116,10 +117,27 @@ struct GeneratorView: View {
                 .buttonBorderShape(buttonShape)
         }
         if case .ready(let ready) = onEnum(of: state) {
-            Button("Copy") { PassphraseClipboard.copy(ready.passphrase) }
+            Button("Copy") { copy(ready.passphrase) }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(buttonShape)
+            if let copyConfirmation {
+                Text(PassphraseClipboard.confirmation)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    // A new copy restarts the timer.
+                    .task(id: copyConfirmation) {
+                        guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+                        self.copyConfirmation = nil
+                    }
+            }
         }
+    }
+
+    private func copy(_ passphrase: String) {
+        PassphraseClipboard.copy(passphrase)
+        copyConfirmation = UUID()
+        UIAccessibility.post(notification: .announcement, argument: PassphraseClipboard.confirmation)
     }
 
     /// A capsule's round ends clip a label that wraps at accessibility text sizes.

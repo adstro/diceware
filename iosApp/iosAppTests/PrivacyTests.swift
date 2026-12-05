@@ -22,6 +22,10 @@ struct PrivacyTests {
         #expect(options[.expirationDate] as? Date == Date(timeIntervalSince1970: 1_060))
     }
 
+    @Test func copyConfirmationSaysWhenTheClipboardClears() {
+        #expect(PassphraseClipboard.confirmation == "Copied. Clears from the clipboard in 60 seconds.")
+    }
+
     @Test func copiedPassphraseIsGoneOnceExpired() {
         let pasteboard = UIPasteboard.withUniqueName()
         defer { UIPasteboard.remove(withName: pasteboard.name) }
