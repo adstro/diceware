@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.FileSystem
@@ -23,6 +25,7 @@ import okio.Path.Companion.toPath
 import okio.Source
 import okio.buffer
 import okio.use
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -67,6 +70,11 @@ class WordListLibrary(
     private val eff = EffWordLists(index, scope, ioContext, httpEngine, ::awaitLoaded, ::publish)
     private val custom = MutableStateFlow<Map<CustomWordListId, DiskWordList>>(emptyMap())
     private val loaded = CompletableDeferred<Unit>()
+    // Imports run one at a time: they share the staging directory.
+    private val importQueue = Mutex()
+
+    /** The running import, which [cancelImport] cancels; set on [ioContext], read on the caller's thread. */
+    @Volatile
     private var importJob: Job? = null
 
     private val mutableWordLists = MutableStateFlow<List<WordListInfo>>(emptyList())
@@ -123,12 +131,12 @@ class WordListLibrary(
     /**
      * Imports a Custom Word List named after [fileName] from the untrusted [open]ed source of [sizeBytes]
      * (≤ 0 if unknown), updating [importState]; returns once it is imported, rejected or canceled.
-     * Ignored while another import is running.
+     * One started while another is running waits for it, then runs.
      */
-    suspend fun import(fileName: String, sizeBytes: Long, open: () -> Source) {
-        if (importJob?.isActive == true) return
-        mutableImportState.value = ImportState.Importing(0.0)
-        val job = scope.launch(ioContext) {
+    suspend fun import(fileName: String, sizeBytes: Long, open: () -> Source) = scope.launch(ioContext) {
+        importQueue.withLock {
+            importJob = coroutineContext.job
+            mutableImportState.value = ImportState.Importing(0.0)
             val staging = directory / STAGING_DIR
             try {
                 awaitLoaded()
@@ -160,9 +168,7 @@ class WordListLibrary(
                 withContext(NonCancellable) { runCatching { fileSystem.deleteRecursively(staging) } }
             }
         }
-        importJob = job
-        job.join()
-    }
+    }.join()
 
     /** [import] of the file at [path], for iOS, which hands the app file URLs. */
     suspend fun importFile(path: String, fileName: String) {
