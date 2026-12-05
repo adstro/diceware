@@ -164,6 +164,9 @@ schemes:
         iosAppUITests: [test]
     test:
       targets: [iosAppTests, iosAppUITests]
+      # scripts/ios-coverage.py fails CI when the app's line coverage drops below its minimum.
+      gatherCoverageData: true
+      coverageTargets: [iosApp]
   iosApp Beta:
     build:
       targets:

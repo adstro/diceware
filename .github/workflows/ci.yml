@@ -58,10 +58,14 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew :shared:iosSimulatorArm64Test
-      - name: iOS app tests
+      - name: iOS app unit and UI tests
         working-directory: iosApp
         run: |
           # Runner images differ in simulators, so pick the first available iPhone.
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          # One build, then both test targets on the one simulator; the scheme gathers the app's coverage.
           xcodebuild test -project iosApp.xcodeproj -scheme iosApp \
-            -destination "platform=iOS Simulator,id=$udid" CODE_SIGNING_ALLOWED=NO
+            -destination "platform=iOS Simulator,id=$udid" CODE_SIGNING_ALLOWED=NO \
+            -resultBundlePath "$RUNNER_TEMP/iosApp.xcresult"
+      - name: iOS app coverage
+        run: python3 scripts/ios-coverage.py "$RUNNER_TEMP/iosApp.xcresult"

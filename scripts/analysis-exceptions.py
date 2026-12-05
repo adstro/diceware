@@ -129,14 +129,14 @@ REQUIRED_GATES = [
 
 
 # Coverage may not fall below these line-coverage minimums; raise them here as coverage grows.
-MIN_COVERAGE = {"shared/build.gradle.kts": 98, "androidApp/build.gradle.kts": 89}
+MIN_COVERAGE = {"shared/build.gradle.kts": 98, "androidApp/build.gradle.kts": 89, "scripts/ios-coverage.py": 92}
 
 
 def coverage_gates():
     found = Counter()
     for path, floor in MIN_COVERAGE.items():
         text = (ROOT / path).read_text(encoding="utf-8")
-        bounds = [int(b) for b in re.findall(r"minBound\((\d+)\)", text)]
+        bounds = [int(b) for b in re.findall(r"(?:minBound\(|MIN_LINE_COVERAGE = )(\d+)", text)]
         if not bounds or min(bounds) < floor:
             found[(path, f"gate-coverage-below:{floor}")] += 1
         for match in re.finditer(r"\bexcludes\s*\{", text):
