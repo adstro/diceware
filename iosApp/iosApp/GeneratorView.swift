@@ -12,6 +12,7 @@ struct GeneratorView: View {
     @State private var showingDiceEntry = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
@@ -46,7 +47,11 @@ struct GeneratorView: View {
 
     @ViewBuilder private var content: some View {
         if let state {
-            if Self.sideBySide(horizontal: horizontalSizeClass, vertical: verticalSizeClass) {
+            if Self.sideBySide(
+                horizontal: horizontalSizeClass,
+                vertical: verticalSizeClass,
+                dynamicTypeSize: dynamicTypeSize
+            ) {
                 HStack(spacing: 32) {
                     VStack(spacing: 24) { passphrasePane(state) }
                         .frame(maxWidth: .infinity)
@@ -67,9 +72,14 @@ struct GeneratorView: View {
     }
 
     /// Passphrase and options side by side on a wide window (iPad, or any regular width) and in a short one
-    /// (iPhone landscape); one above the other otherwise.
-    static func sideBySide(horizontal: UserInterfaceSizeClass?, vertical: UserInterfaceSizeClass?) -> Bool {
-        horizontal == .regular || vertical == .compact
+    /// (iPhone landscape); one above the other otherwise, and always at accessibility text sizes, where half the
+    /// width breaks Words and labels mid-word.
+    static func sideBySide(
+        horizontal: UserInterfaceSizeClass?,
+        vertical: UserInterfaceSizeClass?,
+        dynamicTypeSize: DynamicTypeSize
+    ) -> Bool {
+        !dynamicTypeSize.isAccessibilitySize && (horizontal == .regular || vertical == .compact)
     }
 
     @ViewBuilder private func passphrasePane(_ state: GeneratorState) -> some View {
@@ -99,14 +109,22 @@ struct GeneratorView: View {
                 showingDiceEntry = true
             }
             .buttonStyle(.borderedProminent)
+            .buttonBorderShape(buttonShape)
         } else {
             Button("Roll new passphrase") { generator.regenerate() }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(buttonShape)
         }
         if case .ready(let ready) = onEnum(of: state) {
             Button("Copy") { PassphraseClipboard.copy(ready.passphrase) }
                 .buttonStyle(.bordered)
+                .buttonBorderShape(buttonShape)
         }
+    }
+
+    /// A capsule's round ends clip a label that wraps at accessibility text sizes.
+    private var buttonShape: ButtonBorderShape {
+        dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .automatic
     }
 
     @ViewBuilder private func optionsPane(_ state: GeneratorState) -> some View {
@@ -157,11 +175,12 @@ struct OptionsControls: View {
     let generator: Generator
     let options: PassphraseOptions
     let wordLists: [WordListInfo]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let range = PassphraseOptions.companion.WORD_COUNTS
         VStack(spacing: 12) {
-            Picker(
+            let modePicker = Picker(
                 "Mode",
                 selection: Binding(
                     get: { options.mode },
@@ -171,7 +190,12 @@ struct OptionsControls: View {
                 Text("Random").tag(Mode.random)
                 Text("Dice").tag(Mode.dice)
             }
-            .pickerStyle(.segmented)
+            // A segmented control's text stops growing with Dynamic Type, so large text gets a menu instead.
+            if dynamicTypeSize.isAccessibilitySize {
+                LabeledContent("Mode") { modePicker.pickerStyle(.menu) }
+            } else {
+                modePicker.pickerStyle(.segmented)
+            }
             LabeledContent("Word List") {
                 Picker(
                     "Word List",
@@ -184,14 +208,17 @@ struct OptionsControls: View {
                     ForEach(wordLists.indices, id: \.self) { Text(WordListsView.name(of: wordLists[$0])).tag($0) }
                 }
             }
-            Stepper(
-                "Words: \(options.wordCount)",
-                value: Binding(
-                    get: { Int(options.wordCount) },
-                    set: { generator.change(option: OptionChangeSetWordCount(count: Int32($0))) }
-                ),
-                in: Int(range.first)...Int(range.last)
-            )
+            LabeledContent("Words: \(options.wordCount)") {
+                Stepper(
+                    "Words: \(options.wordCount)",
+                    value: Binding(
+                        get: { Int(options.wordCount) },
+                        set: { generator.change(option: OptionChangeSetWordCount(count: Int32($0))) }
+                    ),
+                    in: Int(range.first)...Int(range.last)
+                )
+                .labelsHidden()
+            }
             LabeledContent("Separator") {
                 Picker(
                     "Separator",
@@ -225,6 +252,7 @@ struct OptionsControls: View {
                 )
             )
         }
+        .labeledContentStyle(StackedAtAccessibilitySizes())
     }
 
     private static func label(of separator: Separator) -> LocalizedStringKey {
@@ -234,6 +262,33 @@ struct OptionsControls: View {
         case .period: "Period"
         case .underscore: "Underscore"
         case .none: "None"
+        }
+    }
+}
+
+/// Label and value on one line, or the value under its label at accessibility text sizes, where sharing the line
+/// would break both mid-word.
+struct StackedAtAccessibilitySizes: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
+
+    private struct Row: View {
+        let configuration: Configuration
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+        var body: some View {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading) {
+                    configuration.label
+                    configuration.content
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack {
+                    configuration.label
+                    Spacer()
+                    configuration.content
+                }
+            }
         }
     }
 }

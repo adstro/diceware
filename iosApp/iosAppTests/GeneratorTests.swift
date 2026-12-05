@@ -62,11 +62,16 @@ struct GeneratorTests {
 
     @Test func passphraseAndOptionsSitSideBySideOnIPadAndInIPhoneLandscape() {
         // iPad, either orientation.
-        #expect(GeneratorView.sideBySide(horizontal: .regular, vertical: .regular))
+        #expect(GeneratorView.sideBySide(horizontal: .regular, vertical: .regular, dynamicTypeSize: .large))
         // iPhone landscape.
-        #expect(GeneratorView.sideBySide(horizontal: .compact, vertical: .compact))
+        #expect(GeneratorView.sideBySide(horizontal: .compact, vertical: .compact, dynamicTypeSize: .large))
         // iPhone portrait.
-        #expect(!GeneratorView.sideBySide(horizontal: .compact, vertical: .regular))
+        #expect(!GeneratorView.sideBySide(horizontal: .compact, vertical: .regular, dynamicTypeSize: .large))
+    }
+
+    @Test func accessibilityTextSizesStackThePassphraseAboveTheOptionsEverywhere() {
+        #expect(!GeneratorView.sideBySide(horizontal: .regular, vertical: .regular, dynamicTypeSize: .accessibility1))
+        #expect(!GeneratorView.sideBySide(horizontal: .compact, vertical: .compact, dynamicTypeSize: .accessibility5))
     }
 
     /// Waits out the first read of saved settings, then returns the Ready state (nil if randomness failed).
