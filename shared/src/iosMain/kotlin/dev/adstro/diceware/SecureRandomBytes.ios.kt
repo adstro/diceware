@@ -11,5 +11,5 @@ import platform.Security.kSecRandomDefault
 actual fun secureRandomBytes(): RandomBytes = RandomBytes { bytes ->
     if (bytes.isEmpty()) return@RandomBytes
     val status = bytes.usePinned { SecRandomCopyBytes(kSecRandomDefault, bytes.size.toULong(), it.addressOf(0)) }
-    if (status != errSecSuccess) throw RandomnessUnavailableException("SecRandomCopyBytes failed with status $status")
+    if (status != errSecSuccess) throw RandomnessUnavailableException("SecRandomCopyBytes failed")
 }

@@ -26,7 +26,7 @@ interface WordList {
             val dicePerRoll = wordsByRoll.keys.firstOrNull()?.length ?: 0
             val expected = pow6(dicePerRoll)
             require(wordsByRoll.size.toLong() == expected && wordsByRoll.keys.all { it.length == dicePerRoll }) {
-                "A Word List needs one Word for each of the $expected Rolls of $dicePerRoll dice"
+                "A Word List needs one Word for each Roll"
             }
             return InMemoryWordList(dicePerRoll, wordsByRoll)
         }
@@ -46,7 +46,7 @@ internal fun isRoll(text: String): Boolean = text.isNotEmpty() && text.all { it 
 /** What every [WordList.resolve] checks first: [roll] is [dicePerRoll] dice, each 1–6. */
 internal fun requireRoll(roll: List<Int>, dicePerRoll: Int) =
     require(roll.size == dicePerRoll && roll.all { it in 1..DIE_FACES }) {
-        "A Roll needs $dicePerRoll dice, each 1-6"
+        "A Roll needs the Word List's number of dice, each 1-6"
     }
 
 /** 6ⁿ: how many Rolls there are of [n] dice, and so how many Words a Word List with them has. */
