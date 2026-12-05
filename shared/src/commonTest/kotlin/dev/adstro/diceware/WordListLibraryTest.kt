@@ -360,9 +360,8 @@ class WordListLibraryTest {
 
         assertEquals(3, second.loaded().size)
         assertEquals(null, second.wordList(id))
-        // Gone for good, so the same list can be imported again.
-        second.importText("animals.txt", plain(4))
-        assertEquals(ImportState.Imported("animals"), second.importState.value)
+        // Gone for good, as if deleted, so the same list can be imported again.
+        assertEquals(listOf("/lists/index.json".toPath()), fileSystem.list("/lists".toPath()))
     }
 
     @Test

@@ -47,7 +47,13 @@ internal class EffWordLists(
     /** Called once, off the main thread, with the bundled lists and the saved index. */
     fun load(bundled: Map<EffWordList, WordList>, saved: List<IndexEntry>) {
         this.bundled = bundled
-        copies.value = saved.filterIsInstance<IndexEntry.EffCopy>().associate { it.wordList to index.open(it) }
+        reopenCopies(saved)
+    }
+
+    /** Stops using [damaged] if it is an updated copy: the bundled list stands in for it until the next launch. */
+    fun drop(damaged: DiskWordList) {
+        copies.update { it.filterValues { copy -> copy !== damaged } }
+        damaged.close()
     }
 
     /** The EFF Word List to resolve Rolls against, or null until loaded. */
@@ -160,9 +166,10 @@ internal class EffWordLists(
     }
 
     /** Uses the saved updated copies again, after [closeCopies] and a failure to remove them. */
-    fun reopenCopies() {
-        copies.value =
-            index.entries.value.filterIsInstance<IndexEntry.EffCopy>().associate { it.wordList to index.open(it) }
+    fun reopenCopies(saved: List<IndexEntry> = index.entries.value) {
+        copies.value = saved.filterIsInstance<IndexEntry.EffCopy>()
+            .mapNotNull { entry -> index.openOrNull(entry)?.let { entry.wordList to it } }
+            .toMap()
     }
 
     /** Stops using the updated copies; the caller then removes them from the index. */

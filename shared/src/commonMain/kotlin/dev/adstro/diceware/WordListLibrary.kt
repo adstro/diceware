@@ -86,10 +86,16 @@ class WordListLibrary(
         scope.launch {
             withContext(ioContext) {
                 val bundledLists = bundled()
-                val saved = index.load()
+                // Storage that fails now leaves just the bundled lists this session; nothing saved is touched.
+                val saved = try {
+                    index.load()
+                } catch (e: IOException) {
+                    emptyList()
+                }
                 eff.load(bundledLists, saved)
                 custom.value = saved.filterIsInstance<IndexEntry.Custom>()
-                    .associate { CustomWordListId(it.sha256) to index.open(it) }
+                    .mapNotNull { entry -> index.openOrNull(entry)?.let { CustomWordListId(entry.sha256) to it } }
+                    .toMap()
             }
             publish()
             loaded.complete(Unit)
@@ -106,6 +112,13 @@ class WordListLibrary(
 
     /** An EFF Word List is always there: a bundled one stands in for any copy not yet updated from eff.org. */
     internal fun wordList(id: EffWordList): WordList = eff.inUse(id)
+
+    /** Takes a Word List whose files went bad out of use until the next launch, which checks them again. */
+    internal fun drop(damaged: WordListDamaged) {
+        custom.update { it.filterValues { list -> list !== damaged.wordList } }
+        eff.drop(damaged.wordList)
+        publish()
+    }
 
     /**
      * Imports a Custom Word List named after [fileName] from the untrusted [open]ed source of [sizeBytes]
@@ -154,7 +167,13 @@ class WordListLibrary(
     /** [import] of the file at [path], for iOS, which hands the app file URLs. */
     suspend fun importFile(path: String, fileName: String) {
         val file = path.toPath()
-        import(fileName, fileSystem.metadataOrNull(file)?.size ?: -1) { fileSystem.source(file) }
+        // An unknown size only costs the progress bar; a file that can't be read is rejected by the import.
+        val size = try {
+            fileSystem.metadataOrNull(file)?.size
+        } catch (e: IOException) {
+            null
+        }
+        import(fileName, size ?: -1) { fileSystem.source(file) }
     }
 
     fun cancelImport() {
@@ -189,7 +208,8 @@ class WordListLibrary(
             // Still saved, so still there: open it again.
             if (closed != null) {
                 index.entries.value.firstOrNull { it.sha256 == id.sha256 }
-                    ?.let { entry -> custom.update { it + (id to index.open(entry)) } }
+                    ?.let(index::openOrNull)
+                    ?.let { list -> custom.update { it + (id to list) } }
             }
         }) { list -> list.filterNot { it is IndexEntry.Custom && it.sha256 == id.sha256 } }
     }
@@ -235,8 +255,10 @@ class WordListLibrary(
     }
 
     private fun publish() {
-        mutableWordLists.value = eff.infos() +
-            customEntries().map { wordListInfo(CustomWordListId(it.sha256), it.name, it.dicePerRoll) }
+        // Only the lists in use: one whose files couldn't be opened stays saved but out of the list.
+        mutableWordLists.value = eff.infos() + customEntries()
+            .filter { CustomWordListId(it.sha256) in custom.value }
+            .map { wordListInfo(CustomWordListId(it.sha256), it.name, it.dicePerRoll) }
     }
 }
 

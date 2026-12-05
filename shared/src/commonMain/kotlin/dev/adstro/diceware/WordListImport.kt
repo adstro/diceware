@@ -5,6 +5,7 @@ import okio.BufferedSink
 import okio.BufferedSource
 import okio.FileSystem
 import okio.HashingSink
+import okio.IOException
 import okio.Path
 import okio.buffer
 import okio.utf8Size
@@ -339,31 +340,36 @@ internal class DiskWordList(override val dicePerRoll: Int, fileSystem: FileSyste
 
     // shortcut: reads a few bytes on the caller's (main) thread per Roll; move rolling off-main if that ever
     // shows in ANR or StrictMode reports.
+    /** Throws [WordListDamaged] if the files changed or can't be read since they were checked at launch. */
     override fun resolve(roll: List<Int>): String {
         requireRoll(roll, dicePerRoll)
         // The Roll's place in Roll order: its dice read as a base-6 number, 11…1 first.
         val place = roll.fold(0L) { acc, die -> acc * DIE_FACES + (die - 1) }
-        val bounds = okio.Buffer()
-        offsets.read(place * Long.SIZE_BYTES, bounds, 2L * Long.SIZE_BYTES)
-        val start = bounds.readLong()
-        val end = bounds.readLong()
-        val word = okio.Buffer()
-        words.read(start, word, end - start - 1)
-        return word.readUtf8()
+        try {
+            val bounds = offsets.readFully(place * Long.SIZE_BYTES, 2L * Long.SIZE_BYTES)
+            val start = bounds.readLong()
+            val end = bounds.readLong()
+            if (start < 0 || end <= start) throw WordListDamaged(this)
+            return words.readFully(start, end - start - 1).readUtf8()
+        } catch (e: IOException) {
+            throw WordListDamaged(this)
+        }
     }
 
     fun close() {
         words.close()
         offsets.close()
     }
-}
 
-/** Reads [byteCount] bytes at [offset] fully: a FileHandle read may return fewer. */
-private fun okio.FileHandle.read(offset: Long, sink: okio.Buffer, byteCount: Long) {
-    var read = 0L
-    while (read < byteCount) {
-        val n = read(offset + read, sink, byteCount - read)
-        check(n > 0) { "Word List file is truncated" }
-        read += n
+    /** [byteCount] bytes at [offset]: a FileHandle read may return fewer, and none at the end of the file. */
+    private fun okio.FileHandle.readFully(offset: Long, byteCount: Long): okio.Buffer {
+        val sink = okio.Buffer()
+        while (sink.size < byteCount) {
+            if (read(offset + sink.size, sink, byteCount - sink.size) <= 0) throw WordListDamaged(this@DiskWordList)
+        }
+        return sink
     }
 }
+
+/** A [DiskWordList] whose files can no longer be read whole; it is taken out of use. */
+internal class WordListDamaged(val wordList: DiskWordList) : IOException("Word List file is damaged")

@@ -5,7 +5,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okio.FileSystem
+import okio.IOException
 import okio.Path
+import okio.buffer
+import okio.use
 
 /** One saved Word List: a Custom Word List, or an updated copy of an EFF Word List from eff.org. */
 internal sealed interface IndexEntry {
@@ -55,6 +58,9 @@ internal class WordListIndex(val fileSystem: FileSystem, val directory: Path) {
     val lock = Mutex()
     val entries = MutableStateFlow<List<IndexEntry>>(emptyList())
 
+    // Saving before the index was read would drop every saved Word List and delete its files.
+    private var isRead = false
+
     /** Reads the saved index, clearing whatever an interrupted import, check or deletion left behind. */
     fun load(): List<IndexEntry> {
         fileSystem.createDirectories(directory)
@@ -62,12 +68,14 @@ internal class WordListIndex(val fileSystem: FileSystem, val directory: Path) {
         fileSystem.deleteRecursively(directory / EFF_STAGING_DIR)
         val saved = read() ?: recover()
         entries.value = saved
+        isRead = true
         deleteFilesNotIn(saved)
         return saved
     }
 
     /** Saves [list] as the index, deleting the files of Word Lists no longer in it. */
     fun save(list: List<IndexEntry>) {
+        if (!isRead) throw IOException("Word List index was not read")
         write(list)
         entries.value = list
         deleteFilesNotIn(list)
@@ -80,22 +88,40 @@ internal class WordListIndex(val fileSystem: FileSystem, val directory: Path) {
 
     fun open(entry: IndexEntry) = DiskWordList(entry.dicePerRoll, fileSystem, directory, entry.sha256)
 
+    /** [open], or null if the files can't be opened now: the Word List is then out of use until the next launch. */
+    fun openOrNull(entry: IndexEntry): DiskWordList? = try {
+        open(entry)
+    } catch (e: IOException) {
+        null
+    }
+
     private fun write(list: List<IndexEntry>) {
         val temporary = directory / "$INDEX_FILE.tmp"
         fileSystem.write(temporary) { writeUtf8(Json.encodeToString(list.map { it.toSaved() })) }
         fileSystem.atomicMove(temporary, directory / INDEX_FILE)
     }
 
-    /** The saved index, or null if it is damaged; no index yet lists nothing. */
+    /** The saved index without Word Lists whose files are missing or damaged, or null if the index is damaged. */
     private fun read(): List<IndexEntry>? {
         if (!fileSystem.exists(directory / INDEX_FILE)) return emptyList()
         return runCatching {
             Json.decodeFromString<List<SavedEntry>>(fileSystem.read(directory / INDEX_FILE) { readUtf8() })
-                .map { it.toEntry() }
-                .filter { entry ->
-                    WORD_LIST_FILES.all { fileSystem.exists(directory / wordListFileName(entry.sha256, it)) }
-                }
-        }.getOrNull()
+        }.getOrNull()?.map { it.toEntry() }?.filter { isWhole(it.sha256, it.dicePerRoll) }
+    }
+
+    /**
+     * Whether a Word List's files are both there and whole, as [stageWordList] wrote them: an offset before the
+     * first Word and after each of the 6ⁿ, the last of which is where the Words end.
+     */
+    private fun isWhole(sha256: String, dicePerRoll: Int): Boolean {
+        val offsets = directory / wordListFileName(sha256, OFFSETS_FILE)
+        val offsetsSize = (pow6(dicePerRoll) + 1) * Long.SIZE_BYTES
+        if (fileSystem.metadataOrNull(offsets)?.size != offsetsSize) return false
+        val wordsSize = fileSystem.metadataOrNull(directory / wordListFileName(sha256, WORDS_FILE))?.size
+        val end = fileSystem.openReadOnly(offsets).use { handle ->
+            handle.source(offsetsSize - Long.SIZE_BYTES).buffer().use { it.readLong() }
+        }
+        return wordsSize == end
     }
 
     /**
@@ -109,7 +135,8 @@ internal class WordListIndex(val fileSystem: FileSystem, val directory: Path) {
             val sha256 = file.name.removeSuffix(".$WORDS_FILE").takeIf { it != file.name } ?: return@mapNotNull null
             val offsets = fileSystem.metadataOrNull(directory / wordListFileName(sha256, OFFSETS_FILE))?.size
             // The offsets file holds one 8-byte offset before the first Word and one after each.
-            val dicePerRoll = offsets?.let { exactLog6(it / Long.SIZE_BYTES - 1) } ?: return@mapNotNull null
+            val dicePerRoll = offsets?.let { exactLog6(it / Long.SIZE_BYTES - 1) }
+                ?.takeIf { isWhole(sha256, it) } ?: return@mapNotNull null
             IndexEntry.Custom(sha256, "Recovered ${sha256.take(RECOVERED_NAME_HASH_LENGTH)}", dicePerRoll)
         }
         runCatching {

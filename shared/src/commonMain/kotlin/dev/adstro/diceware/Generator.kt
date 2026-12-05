@@ -159,6 +159,10 @@ class Generator(
         GeneratorState.Ready(draft.passphrase, draft.strengthBits, draft.words.toList())
     } catch (e: RandomnessUnavailableException) {
         GeneratorState.RandomnessUnavailable
+    } catch (e: WordListDamaged) {
+        // Ends: each drop takes a disk list out of use, and the bundled lists in memory can't be damaged.
+        library.drop(e)
+        roll(options)
     }
 
     // A list deleted a moment ago is replaced by EFF Large as soon as the deletion is seen.
@@ -175,6 +179,9 @@ class Generator(
             mutableState.value = GeneratorState.Ready(draft.passphrase, draft.strengthBits, draft.words.toList())
         } catch (e: NeedMoreDice) {
             mutableState.value = GeneratorState.AwaitingDice
+        } catch (e: WordListDamaged) {
+            library.drop(e)
+            return showEntered()
         }
         mutableDiceEntry.value = draft.entry(roll = enteredDice.drop(draft.diceInCompleteRolls))
     }
