@@ -52,6 +52,9 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = appBuild
         versionName = appVersion
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Each instrumented test starts from a fresh install: no saved settings, no Custom Word Lists.
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
     buildTypes {
         debug {
@@ -80,7 +83,10 @@ android {
     // The bundled EFF Word Lists live once at the repo root and are shared with iOS.
     sourceSets.getByName("main").assets.directories.add("../wordlists")
     buildFeatures { compose = true }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+    }
 }
 
 // Line coverage of the app from its unit tests may not drop below today's level.
@@ -115,4 +121,10 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.junit)
     testImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
 }

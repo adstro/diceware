@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Another app's files, shared to Diceware: it lives in the test APK, a separate package. -->
+        <provider
+            android:name="dev.adstro.diceware.SharedFilesProvider"
+            android:authorities="dev.adstro.diceware.test.files"
+            android:exported="true" />
+    </application>
+</manifest>
